@@ -10,6 +10,7 @@ io.hamlook.aetheria.features.dungeons.puzzles.WaterSolver.java
 # way the legacy target class does not exist on 1.21. Prefer this over a
 # whole-file //#if MC < 1.21 gate: same effect, no empty-file indirection.
 io.hamlook.aetheria.mixins.gui.MixinGuiIngame.java
+io.hamlook.aetheria.mixins.gui.MixinInventoryEffectRenderer.java
 io.hamlook.aetheria.mixins.bugfixes.MixinBowDrawFix.java
 io.hamlook.aetheria.mixins.bugfixes.MixinMiningProgressFix.java
 io.hamlook.aetheria.mixins.bugfixes.MixinReequipAnimationFix.java

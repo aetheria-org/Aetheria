@@ -21,6 +21,7 @@ io.hamlook.aetheria.mixins.gui.MixinGuiChest.java
 io.hamlook.aetheria.mixins.gui.MixinGuiContainer.java
 io.hamlook.aetheria.mixins.gui.MixinGuiEditSign.java
 io.hamlook.aetheria.mixins.gui.MixinGuiIngame.java
+io.hamlook.aetheria.mixins.gui.MixinInventoryEffectRenderer.java
 io.hamlook.aetheria.mixins.gui.MixinGuiIngameMenu.java
 io.hamlook.aetheria.mixins.gui.MixinGuiScreen.java
 io.hamlook.aetheria.mixins.input.MixinMouseHelper.java

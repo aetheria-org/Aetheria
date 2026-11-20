@@ -91,6 +91,15 @@ public class Qol {
     public boolean anvilCombineHelper = true;
 
     @Expose
+    @ConfigOption(name = "Hide Potion Effects in Inventory", desc = "Hides the active potion effect list in inventories while on SkyBlock")
+    @ConfigEditorBoolean
+    //#if MC < 1.21
+    public boolean hidePotionEffects = false;
+    //#else
+    //$$ public boolean hidePotionEffects = true;
+    //#endif
+
+    @Expose
     @Category(name = "Slot Binds", desc = "Bind inventory slots to hotbar slots for quick swapping")
     public SlotBindsConfig slotBinds = new SlotBindsConfig();
 
