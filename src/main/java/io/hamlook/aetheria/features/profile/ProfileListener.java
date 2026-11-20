@@ -1,6 +1,5 @@
 package io.hamlook.aetheria.features.profile;
 
-import io.hamlook.aetheria.Aetheria;
 import io.hamlook.aetheria.api.event.HandleEvent;
 import io.hamlook.aetheria.events.ASMGuiBackgroundDrawEvent;
 import io.hamlook.aetheria.events.ASMGuiOpenEvent;
@@ -20,9 +19,11 @@ public class ProfileListener {
         }
         GuiContainer container = (GuiContainer) e.gui;
         for(ProfileModule module : ModulesManager.modules){
-            if(module.isInitialGUI(container)){
+            if(module.shouldParseGUI(container)){
                 isParsing = true;
                 module.parse(container);
+                module.logSaved();
+                break;
             }
         }
     }
