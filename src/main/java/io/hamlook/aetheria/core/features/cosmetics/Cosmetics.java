@@ -9,6 +9,10 @@ public class Cosmetics {
     public CapesConfig capes = new CapesConfig();
 
     @Expose
+    @Category(name = "IconoGraphic", desc = "Settings for the custom tooltip system - iconographic")
+    public IconoGraphicConfig iconoGraphicConfig = new IconoGraphicConfig();
+
+    @Expose
     @Category(name = "Item Animations", desc = "Settings for the held item in first person")
     public ItemAnimationsConfig itemAnimations = new ItemAnimationsConfig();
 }
