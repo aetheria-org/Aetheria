@@ -712,18 +712,25 @@ public static void drawBillboardText(String text, float x, float y, int color, b
         //#else
         //$$ if (worldMatrices == null || worldConsumers == null) return;
         //#endif
+        //#if MC < 1.21
+        boolean lightingWasOn = GL11.glIsEnabled(GL11.GL_LIGHTING);
+        boolean blendWasOn = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean cullWasOn = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean depthMaskWasOn = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        int depthFuncWas = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        //#endif
         double[] v = viewerPos();
 
         pushMatrix();
-        translate(-v[0], -v[1], -v[2]);
+        try {
+            translate(-v[0], -v[1], -v[2]);
 
-        //#if MC < 1.21
-        boolean lightingWasOn = GL11.glIsEnabled(GL11.GL_LIGHTING);
-        MinecraftCompat.getMinecraft().getTextureManager().bindTexture(Resources.BEACON_BEAM);
-        GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        //#endif
+            //#if MC < 1.21
+            MinecraftCompat.getMinecraft().getTextureManager().bindTexture(Resources.BEACON_BEAM);
+            GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            //#endif
 
-        GlStateManagerCompat.disableLighting();
+            GlStateManagerCompat.disableLighting();
         GlStateManagerCompat.disableCull();
         GlStateManagerCompat.enableTexture2D();
         GlStateManagerCompat.enableBlend();
@@ -841,21 +848,27 @@ public static void drawBillboardText(String text, float x, float y, int color, b
         //#endif
         }
 
-        //#if MC < 1.21
-        vb.draw();
-        //#else
-        //$$ drawLayer(beamLayer);
-        //#endif
-
-        GlStateManagerCompat.depthMask(true);
-        GlStateManagerCompat.disableBlend();
-        GlStateManagerCompat.enableCull();
-        GlStateManagerCompat.depthFunc(GL11.GL_LESS);
-        //#if MC < 1.21
-        if (lightingWasOn) GlStateManagerCompat.enableLighting();
-        //#endif
-        popMatrix();
-        GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+            //#if MC < 1.21
+            vb.draw();
+            //#else
+            //$$ drawLayer(beamLayer);
+            //#endif
+        } finally {
+            //#if MC < 1.21
+            GlStateManagerCompat.depthMask(depthMaskWasOn);
+            if (blendWasOn) GlStateManagerCompat.enableBlend(); else GlStateManagerCompat.disableBlend();
+            if (cullWasOn) GlStateManagerCompat.enableCull(); else GlStateManagerCompat.disableCull();
+            GlStateManagerCompat.depthFunc(depthFuncWas);
+            if (lightingWasOn) GlStateManagerCompat.enableLighting();
+            //#else
+            //$$ GlStateManagerCompat.depthMask(true);
+            //$$ GlStateManagerCompat.disableBlend();
+            //$$ GlStateManagerCompat.enableCull();
+            //$$ GlStateManagerCompat.depthFunc(GL11.GL_LESS);
+            //#endif
+            popMatrix();
+            GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+        }
     }
 
     //#if MC >= 1.21
