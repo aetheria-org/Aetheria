@@ -3,11 +3,12 @@ package io.hamlook.aetheria.features.profile.impl.collection;
 import io.hamlook.aetheria.Aetheria;
 import io.hamlook.aetheria.features.profile.ProfileModule;
 import io.hamlook.aetheria.utils.*;
+import io.hamlook.aetheria.utils.compat.DyeCompat;
+import io.hamlook.aetheria.utils.compat.TextCompat;
 import io.hamlook.aetheria.utils.item.ItemUtils;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.inventory.ContainerChest;
 import net.minecraft.inventory.Slot;
-import net.minecraft.item.ItemDye;
 import net.minecraft.item.ItemStack;
 
 import java.util.*;
@@ -55,7 +56,7 @@ public class CollectionModule extends ProfileModule {
 
             // Check if Item is a Valid Collection Item
             if(!ItemUtils.isSkyblockItem(stack)) continue;
-            String displayName = ColorUtils.stripColor(stack.getDisplayName()).trim();
+            String displayName = ColorUtils.stripColor(TextCompat.getUnformattedText(stack.getDisplayName())).trim();
             if(displayName.isEmpty() || displayName.equals(title) ) continue;
 
             // Parse Collection Level & Item Name
@@ -71,7 +72,7 @@ public class CollectionModule extends ProfileModule {
             String itemName = displayName.substring(0,displayName.lastIndexOf(" ")).trim();
 
             // Case 1: Return Early if Collection is Locked
-            if(stack.getItem() instanceof ItemDye && level == 0){
+            if(DyeCompat.Companion.isDye(stack, DyeCompat.ANY) && level == 0){
                 Aetheria.logger.info("Added Collection as Locked for Item: " + itemName);
                 colData.add(new CollectionData.CollData(itemName,0,-1,-1));
                 continue;

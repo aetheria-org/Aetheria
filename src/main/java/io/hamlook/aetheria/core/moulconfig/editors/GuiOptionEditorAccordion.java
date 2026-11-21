@@ -7,10 +7,12 @@ import io.hamlook.aetheria.ThemeContext;
 import io.hamlook.aetheria.core.moulconfig.gui.config.ConfigProcessor;
 import io.hamlook.aetheria.utils.compat.*;
 import io.hamlook.aetheria.utils.render.TextRenderUtils;
+import lombok.Getter;
 import net.minecraft.client.gui.FontRenderer;
 
 public class GuiOptionEditorAccordion extends GuiOptionEditor {
 
+    @Getter
     private final int accordionId;
     private boolean accordionToggled;
 
@@ -20,18 +22,19 @@ public class GuiOptionEditorAccordion extends GuiOptionEditor {
         this.accordionId = accordionId;
     }
 
-    public int getAccordionId() {
-        return accordionId;
-    }
-
     public boolean getToggled() {
         return accordionToggled;
+    }
+
+    public void setToggled(boolean toggled) {
+        accordionToggled = toggled;
+        option.set(toggled);
     }
 
     @Override
     public void render(int x, int y, int width) {
         int height = getHeight();
-        ThemeContext.panel(x, y, width, height);
+        ThemeContext.panel(x, y, width, height, rowColor());
 
         GlStateManagerCompat.enableBlend();
         GlStateManagerCompat.disableTexture2D();
@@ -65,7 +68,7 @@ public class GuiOptionEditorAccordion extends GuiOptionEditor {
     @Override
     public boolean mouseInput(int x, int y, int width, int mouseX, int mouseY, int button, boolean pressed) {
         if (pressed && mouseX > x && mouseX < x + width && mouseY > y && mouseY < y + getHeight()) {
-            accordionToggled = !accordionToggled;
+            setToggled(!accordionToggled);
             return true;
         }
 

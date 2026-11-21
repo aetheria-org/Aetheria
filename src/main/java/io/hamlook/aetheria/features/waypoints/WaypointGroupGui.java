@@ -251,9 +251,7 @@ public class WaypointGroupGui extends GuiElement {
 
         ThemeContext.rect(0, 0, GuiScreenUtils.getScaledWindowWidth(),
                 GuiScreenUtils.getScaledWindowHeight(), ThemeContext.withAlpha(ThemeContext.DIM, pa));
-        ThemeContext.rect(px - 1, py - 1, pw + 2, ph + 2, ThemeContext.withAlpha(ThemeContext.EDGE, pa));
-        ThemeContext.rect(px, py, pw, ph, ThemeContext.withAlpha(ThemeContext.PANEL, pa));
-        ThemeContext.border(px, py, pw, ph, ThemeContext.LINE);
+        ThemeContext.panel(px, py, pw, ph, ThemeContext.SURFACE_WINDOW, pa);
 
         renderHeader(fr, hits);
         renderActiveBar(fr, hits);

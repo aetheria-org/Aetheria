@@ -43,6 +43,20 @@ public class GuiOptionEditorDraggableList extends GuiOptionEditor {
         this.activeText = (List<Integer>) option.get();
     }
 
+    private List<Integer> remainingOptions() {
+        List<Integer> remaining = new ArrayList<>();
+        for (int i = 0; i < exampleText.length; i++) {
+            remaining.add(i);
+        }
+        remaining.removeAll(activeText);
+        return remaining;
+    }
+
+    private static int clampOrigin(int value, int size, int limit) {
+        int max = Math.max(4, limit - size - 4);
+        return Math.max(4, Math.min(value, max));
+    }
+
     @Override
     public int getHeight() {
         int height = super.getHeight() + 13;
@@ -64,10 +78,9 @@ public class GuiOptionEditorDraggableList extends GuiOptionEditor {
 
         int height = getHeight();
 
-        int addWidth = Math.max(1, Math.min(48, width / 3 - 10));
-        int addY = y + controlY(0, 45, 16);
-        ThemeContext.buttonVisual(MinecraftCompat.getFontRenderer(), "Add", controlCenterX(x, width) - addWidth / 2,
-                addY, addWidth, 16, true, false, false);
+        ThemeContext.texturedButton(MinecraftCompat.getFontRenderer(), "Add",
+                controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W),
+                controlY(y, 45, ThemeContext.TEXTURED_BUTTON_H), 44);
 
         long currentTime = System.currentTimeMillis();
         if (trashHoverTime < 0) {
@@ -77,8 +90,8 @@ public class GuiOptionEditorDraggableList extends GuiOptionEditor {
             float greenBlue = LerpUtils.clampZeroOne((250 + trashHoverTime - currentTime) / 250f);
             GlStateManagerCompat.color(1, greenBlue, greenBlue, 1);
         }
-        int trashY = y + controlY(0, 45, 14);
-        TextureCompat.drawBoundTextured(DELETE, controlCenterX(x, width) + 27, trashY, 11, 14, 0, 0, 1, 1);
+        int deleteX = controlCenterX(x, width) + 27;
+        TextureCompat.drawBoundTextured(DELETE, deleteX, controlY(y, 45, 14), 11, 14, 0, 0, 1, 1);
         GlStateManagerCompat.resetColor();
 
         ThemeContext.inset(x + 5, y + 45, width - 10, height - 50);
@@ -113,11 +126,7 @@ public class GuiOptionEditorDraggableList extends GuiOptionEditor {
         super.renderOverlay(x, y, width);
 
         if (dropdownOpen) {
-            List<Integer> remaining = new ArrayList<>();
-            for (int i = 0; i < exampleText.length; i++) {
-                remaining.add(i);
-            }
-            remaining.removeAll(activeText);
+            List<Integer> remaining = remainingOptions();
 
             FontRenderer fr = MinecraftCompat.getFontRenderer();
             int dropdownWidth = Math.min(width / 2 - 10, 150);
@@ -182,7 +191,7 @@ public class GuiOptionEditorDraggableList extends GuiOptionEditor {
 
     @Override
     public boolean mouseInput(int x, int y, int width, int mouseX, int mouseY, int button, boolean pressed) {
-        if (!pressed && !dropdownOpen && dragStartIndex >= 0 && button == 0 && mouseX >= controlCenterX(x, width) + 27 - 3 && mouseX <= controlCenterX(x, width) + 27 + 11 + 3 && mouseY >= y + controlY(0, 45, 14) - 3 && mouseY <= y + controlY(0, 45, 14) + 17) {
+        if (!pressed && !dropdownOpen && dragStartIndex >= 0 && button == 0 && mouseX >= controlCenterX(x, width) + 27 - 3 && mouseX <= controlCenterX(x, width) + 27 + 11 + 3 && mouseY >= controlY(y, 45, 14) - 3 && mouseY <= controlY(y, 45, 14) + 14 + 3) {
             activeText.remove(dragStartIndex);
             currentDragging = -1;
             dragStartIndex = -1;
@@ -193,7 +202,7 @@ public class GuiOptionEditorDraggableList extends GuiOptionEditor {
             currentDragging = -1;
             dragStartIndex = -1;
             if (trashHoverTime > 0) trashHoverTime = -System.currentTimeMillis();
-        } else if (currentDragging >= 0 && mouseX >= controlCenterX(x, width) + 27 - 3 && mouseX <= controlCenterX(x, width) + 27 + 11 + 3 && mouseY >= y + controlY(0, 45, 14) - 3 && mouseY <= y + controlY(0, 45, 14) + 17) {
+        } else if (currentDragging >= 0 && mouseX >= controlCenterX(x, width) + 27 - 3 && mouseX <= controlCenterX(x, width) + 27 + 11 + 3 && mouseY >= controlY(y, 45, 14) - 3 && mouseY <= controlY(y, 45, 14) + 14 + 3) {
             if (trashHoverTime < 0) trashHoverTime = System.currentTimeMillis();
         } else {
             if (trashHoverTime > 0) trashHoverTime = -System.currentTimeMillis();
@@ -203,11 +212,7 @@ public class GuiOptionEditorDraggableList extends GuiOptionEditor {
             int height = getHeight();
 
             if (dropdownOpen) {
-                List<Integer> remaining = new ArrayList<>();
-                for (int i = 0; i < exampleText.length; i++) {
-                    remaining.add(i);
-                }
-                remaining.removeAll(activeText);
+                List<Integer> remaining = remainingOptions();
 
                 int dropdownWidth = Math.min(width / 2 - 10, 150);
                 int left = dragOffsetX;
@@ -232,13 +237,14 @@ public class GuiOptionEditorDraggableList extends GuiOptionEditor {
                 return true;
             }
 
-            int addWidth = Math.max(1, Math.min(48, width / 3 - 10));
-            int addX = controlCenterX(x, width) - addWidth / 2;
-            int addY = y + controlY(0, 45, 16);
-            if (activeText.size() < exampleText.length && mouseX > addX && mouseX < addX + addWidth && mouseY > addY && mouseY < addY + 16) {
+            int addX = controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W);
+            int addY = controlY(y, 45, ThemeContext.TEXTURED_BUTTON_H);
+            if (activeText.size() < exampleText.length && mouseX > addX && mouseX < addX + ThemeContext.TEXTURED_BUTTON_W && mouseY > addY && mouseY < addY + ThemeContext.TEXTURED_BUTTON_H) {
                 dropdownOpen = !dropdownOpen;
-                dragOffsetX = mouseX;
-                dragOffsetY = mouseY;
+                int dropdownWidth = Math.min(width / 2 - 10, 150);
+                int dropdownHeight = -1 + 12 * remainingOptions().size();
+                dragOffsetX = clampOrigin(mouseX, dropdownWidth, GuiScreenUtils.getScaledWindowWidth());
+                dragOffsetY = clampOrigin(mouseY, dropdownHeight, GuiScreenUtils.getScaledWindowHeight());
                 return true;
             }
 

@@ -64,6 +64,11 @@ public class ConfigEditor extends GuiElement {
     private final List<String> anchorSubcategoryPath = new ArrayList<>();
     private final Map<String, Set<List<String>>> expandedSubcategoryPaths = new HashMap<>();
     private final Set<String> categoriesWithTreeOpen = new HashSet<>();
+    private static final int TREE_ROW_HEIGHT = 13;
+    private static final int REVEAL_STAGGER_MS = 35;
+    private final Map<String, Reveal> reveals = new HashMap<>();
+    private long frameNow;
+    private int lastLayoutW = -1, lastLayoutH = -1, lastLayoutScale = -1;
     private final HashMap<ConfigProcessor.ProcessedOption, List<String>> optionSubcategoryPath = new HashMap<>();
     @Getter
     private String selectedCategory = null;
@@ -124,8 +129,14 @@ public class ConfigEditor extends GuiElement {
 
     public void resetForOpen() {
         openedMillis = System.currentTimeMillis();
+        snapReveals();
         clearSearch();
         resetTransientState();
+    }
+
+    @Override
+    public void onGuiClosed() {
+        snapReveals();
     }
 
     public void focusSearch(String query) {
@@ -137,6 +148,7 @@ public class ConfigEditor extends GuiElement {
     public void focusCategory(String categoryOpen) {
         String key = resolveCategoryKey(categoryOpen);
         if (key == null) return;
+        snapReveals();
         selectedCategory = key;
         anchorSubcategoryPath.clear();
         selectedSubcategoryPath.clear();
@@ -283,7 +295,7 @@ public class ConfigEditor extends GuiElement {
         return visible;
     }
 
-    private int forEachOption(ConfigProcessor.ProcessedCategory cat, int startY, int innerLeft, int innerRight, int innerTop, int innerBottom, int innerPadding, int optionWidthDefault, OptionCallback callback) {
+    private void forEachOption(ConfigProcessor.ProcessedCategory cat, int startY, int innerLeft, int innerRight, int innerTop, int innerBottom, int innerPadding, int optionWidthDefault, OptionCallback callback) {
         int y = startY;
         for (VisibleOption visible : visibleOptions(cat)) {
             ConfigProcessor.ProcessedOption option = visible.option;
@@ -292,15 +304,15 @@ public class ConfigEditor extends GuiElement {
                     : optionWidthDefault;
             GuiOptionEditor editor = option.editor;
             if (editor == null) continue;
+            editor.setHovered(false);
 
             int optionHeight = editor.getHeight();
             if (innerTop + 5 + y + optionHeight > innerTop + 1 && innerTop + 5 + y < innerBottom - 1) {
                 int x = (innerLeft + innerRight - optionWidth) / 2 - 5;
-                if (callback.apply(editor, x, innerTop + 5 + y, optionWidth)) return y;
+                if (callback.apply(editor, x, innerTop + 5 + y, optionWidth)) return;
             }
             y += optionHeight + 5;
         }
-        return y;
     }
 
     private ConfigProcessor.ProcessedSubcategory walkSubPath(ConfigProcessor.ProcessedCategory cat, List<String> path) {
@@ -335,59 +347,136 @@ public class ConfigEditor extends GuiElement {
         selectedSubcategoryPath.addAll(resolveVisiblePath(category, anchorSubcategoryPath));
     }
 
-    private void clickRootCategory(String catKey) {
-        if (catKey.equals(selectedCategory) && categoriesWithTreeOpen.contains(catKey)) {
-            categoriesWithTreeOpen.remove(catKey);
-            getExpandedPaths(catKey).clear();
-            anchorSubcategoryPath.clear();
-            selectedSubcategoryPath.clear();
-        } else {
-            selectedCategory = catKey;
-            anchorSubcategoryPath.clear();
-            categoriesWithTreeOpen.add(catKey);
-            selectedSubcategoryPath.clear();
-            selectedSubcategoryPath.addAll(resolveVisiblePath(catKey, anchorSubcategoryPath));
-        }
-        optionsScroll.setValue(0);
+    private static String categoryKey(String catKey) {
+        return "c:" + catKey;
     }
 
-    private void clickSubcategory(String catKey, List<String> path) {
-        selectedCategory = catKey;
-        if (path.equals(anchorSubcategoryPath)) {
-            if (isPathExpanded(getExpandedPaths(catKey), parentPathOf(path), lastOf(path))) {
-                collapsePath(catKey, path);
-                selectedSubcategoryPath.clear();
-                selectedSubcategoryPath.addAll(path);
-            } else {
-                expandPath(catKey, path);
-                selectedSubcategoryPath.clear();
-                selectedSubcategoryPath.addAll(resolveVisiblePath(catKey, path));
-            }
-        } else if (isAncestorOf(path, anchorSubcategoryPath)) {
-            anchorSubcategoryPath.clear();
-            anchorSubcategoryPath.addAll(path);
-            collapsePath(catKey, path);
-            selectedSubcategoryPath.clear();
-            selectedSubcategoryPath.addAll(path);
-        } else {
-            anchorSubcategoryPath.clear();
-            anchorSubcategoryPath.addAll(path);
-            expandPath(catKey, path);
-            selectedSubcategoryPath.clear();
-            selectedSubcategoryPath.addAll(resolveVisiblePath(catKey, path));
-        }
-        optionsScroll.setValue(0);
+    private static String subKey(String catKey, List<String> path) {
+        return "s:" + catKey + "/" + String.join("/", path);
     }
 
-    private void selectSubcategory(String catKey, List<String> path) {
+    private Reveal reveal(String key, boolean initialOpen) {
+        return reveals.computeIfAbsent(key, k -> new Reveal(initialOpen, frameNow));
+    }
+
+    private float progress(String key, boolean initialOpen) {
+        Reveal reveal = reveals.get(key);
+        return reveal == null ? (initialOpen ? 1f : 0f) : reveal.progress(frameNow);
+    }
+
+    private boolean isNodeOpen(String key, boolean logicalOpen) {
+        if (logicalOpen) return true;
+        Reveal reveal = reveals.get(key);
+        return reveal != null && reveal.progress(frameNow) > 0f;
+    }
+
+    private void startReveal(String key, boolean initialOpen, boolean open, long delayMs) {
+        reveals.put(key, reveal(key, initialOpen).start(open, delayMs, frameNow));
+    }
+
+    private void mutateTreeState(String catKey, Runnable mutation) {
+        boolean wasOpen = categoriesWithTreeOpen.contains(catKey);
+        Set<List<String>> before = new HashSet<>();
+        for (List<String> path : getExpandedPaths(catKey)) before.add(new ArrayList<>(path));
+
+        mutation.run();
+
+        boolean open = categoriesWithTreeOpen.contains(catKey);
+        if (wasOpen != open) startReveal(categoryKey(catKey), wasOpen, open, 0);
+        Set<List<String>> after = getExpandedPaths(catKey);
+        for (List<String> path : before) {
+            if (!after.contains(path)) startReveal(subKey(catKey, path), true, false, (long) path.size() * REVEAL_STAGGER_MS);
+        }
+        for (List<String> path : after) {
+            if (!before.contains(path)) startReveal(subKey(catKey, path), false, true, (long) path.size() * REVEAL_STAGGER_MS);
+        }
+    }
+
+    private void snapReveals() {
+        reveals.clear();
+    }
+
+    private static int optionsScrollMax(float optionsTotal, float barSize) {
+        return (int) Math.ceil(optionsTotal - barSize * optionsTotal);
+    }
+
+    private static int draggedScroll(int startValue, int mouseY, int dragStartY, int dist, float visibleHeight, float totalContent) {
+        float scrollDelta = (mouseY - dragStartY) * totalContent / dist;
+        int maxScroll = Math.max(0, (int) (totalContent - visibleHeight));
+        return Math.max(0, Math.min((int) (startValue + scrollDelta), maxScroll));
+    }
+
+    private void applyRootExpand(String catKey) {
         selectedCategory = catKey;
+        anchorSubcategoryPath.clear();
         categoriesWithTreeOpen.add(catKey);
+        selectedSubcategoryPath.clear();
+        selectedSubcategoryPath.addAll(resolveVisiblePath(catKey, anchorSubcategoryPath));
+        optionsScroll.setValue(0);
+    }
+
+    private void applySubExpand(String catKey, List<String> path) {
+        selectedCategory = catKey;
         anchorSubcategoryPath.clear();
         anchorSubcategoryPath.addAll(path);
         expandPath(catKey, path);
         selectedSubcategoryPath.clear();
         selectedSubcategoryPath.addAll(resolveVisiblePath(catKey, path));
         optionsScroll.setValue(0);
+    }
+
+    private void clickRootCategory(String catKey) {
+        if (catKey.equals(selectedCategory) && categoriesWithTreeOpen.contains(catKey)) {
+            mutateTreeState(catKey, () -> {
+                categoriesWithTreeOpen.remove(catKey);
+                getExpandedPaths(catKey).clear();
+                anchorSubcategoryPath.clear();
+                selectedSubcategoryPath.clear();
+                optionsScroll.setValue(0);
+            });
+        } else {
+            mutateTreeState(catKey, () -> applyRootExpand(catKey));
+        }
+    }
+
+    private void clickSubcategory(String catKey, List<String> path) {
+        selectedCategory = catKey;
+        if (path.equals(anchorSubcategoryPath)) {
+            if (isPathExpanded(getExpandedPaths(catKey), parentPathOf(path), lastOf(path))) {
+                mutateTreeState(catKey, () -> {
+                    collapsePath(catKey, path);
+                    selectedSubcategoryPath.clear();
+                    selectedSubcategoryPath.addAll(path);
+                    optionsScroll.setValue(0);
+                });
+            } else {
+                mutateTreeState(catKey, () -> applySubExpand(catKey, path));
+            }
+        } else if (isAncestorOf(path, anchorSubcategoryPath)) {
+            mutateTreeState(catKey, () -> {
+                anchorSubcategoryPath.clear();
+                anchorSubcategoryPath.addAll(path);
+                collapsePath(catKey, path);
+                selectedSubcategoryPath.clear();
+                selectedSubcategoryPath.addAll(path);
+                optionsScroll.setValue(0);
+            });
+        } else {
+            mutateTreeState(catKey, () -> applySubExpand(catKey, path));
+        }
+    }
+
+    private void selectSubcategory(String catKey, List<String> path) {
+        mutateTreeState(catKey, () -> {
+            selectedCategory = catKey;
+            categoriesWithTreeOpen.add(catKey);
+            anchorSubcategoryPath.clear();
+            anchorSubcategoryPath.addAll(path);
+            expandPath(catKey, path);
+            selectedSubcategoryPath.clear();
+            selectedSubcategoryPath.addAll(resolveVisiblePath(catKey, path));
+            optionsScroll.setValue(0);
+        });
     }
 
     private List<String> resolveVisiblePath(String catKey, List<String> path) {
@@ -442,6 +531,7 @@ public class ConfigEditor extends GuiElement {
     }
 
     public void search() {
+        snapReveals();
         String search = searchField.getText().trim().replaceAll("[^a-zA-Z_ ]", "").toLowerCase();
         searchedCategories = null;
         searchedOptions = null;
@@ -502,7 +592,18 @@ public class ConfigEditor extends GuiElement {
     public void render() {
         optionsScroll.tick();
         categoryScroll.tick();
+        frameNow = System.currentTimeMillis();
         handleKeyboardPresses();
+
+        int nowW = GuiScreenUtils.getScaledWindowWidth();
+        int nowH = GuiScreenUtils.getScaledWindowHeight();
+        int nowScale = GuiScreenUtils.getScaleFactor();
+        if (nowW != lastLayoutW || nowH != lastLayoutH || nowScale != lastLayoutScale) {
+            lastLayoutW = nowW;
+            lastLayoutH = nowH;
+            lastLayoutScale = nowScale;
+            snapReveals();
+        }
 
         List<String> tooltipToDisplay = null;
 
@@ -512,15 +613,13 @@ public class ConfigEditor extends GuiElement {
         int screenW = GuiScreenUtils.getScaledWindowWidth();
         int screenH = GuiScreenUtils.getScaledWindowHeight();
         int scaleFactor = GuiScreenUtils.getScaleFactor();
-        int width = screenW;
-        int height = screenH;
-        int[] mouse = KeybindHelper.getMouseCoords(width, height);
+        int[] mouse = KeybindHelper.getMouseCoords(screenW, screenH);
         int mouseX = mouse[0], mouseY = mouse[1];
 
         handleDragScroll(mouseX, mouseY);
 
         float opacityFactor = LerpUtils.sigmoidZeroOne(delta / 500f);
-        RenderUtils.drawGradientRect(0, 0, 0, width, height, ThemeContext.withAlpha(ThemeContext.DIM, opacityFactor), ThemeContext.withAlpha(ThemeContext.DIM, opacityFactor));
+        RenderUtils.drawGradientRect(0, 0, 0, screenW, screenH, ThemeContext.withAlpha(ThemeContext.DIM, opacityFactor), ThemeContext.withAlpha(ThemeContext.DIM, opacityFactor));
 
         int xSize = Math.min(screenW - 100 / scaleFactor, MAX_WIDTH);
         int ySize = Math.min(screenH - 100 / scaleFactor, 400);
@@ -538,16 +637,20 @@ public class ConfigEditor extends GuiElement {
         } else if (delta < 300) {
             openingYSize = 5 + (int) (delta - 150) * (ySize - 5) / 150;
         }
-        ThemeContext.panel((screenW - openingXSize) / 2, (screenH - openingYSize) / 2, openingXSize, openingYSize, opacityFactor);
+        ThemeContext.panel((screenW - openingXSize) / 2, (screenH - openingYSize) / 2, openingXSize, openingYSize, ThemeContext.SURFACE_WINDOW, opacityFactor);
         GlScissorStack.clear();
         GlScissorStack.push((screenW - openingXSize) / 2, (screenH - openingYSize) / 2, (screenW + openingXSize) / 2, (screenH + openingYSize) / 2, scaleFactor);
 
         ThemeContext.rect(x + 1, y + 1, xSize - 2, 2, ThemeContext.ACCENT);
-        ThemeContext.panel(x + 5, y + 5, xSize - 10, 20);
+        ThemeContext.gradientRounded(x + 5, y + 5, xSize - 10, 20, ThemeContext.CORNER_RADIUS,
+                ThemeContext.mixArgb(ThemeContext.PANEL, ThemeContext.TEXT, 0.03f), ThemeContext.PANEL, 3);
+        ThemeContext.bevel(x + 5, y + 5, xSize - 10, 20, ThemeContext.CORNER_RADIUS,
+                ThemeContext.mixArgb(ThemeContext.PANEL, ThemeContext.TEXT, 0.10f),
+                ThemeContext.mixArgb(ThemeContext.PANEL, ThemeContext.EDGE, 0.35f));
 
         FontRenderer fr = MinecraftCompat.getFontRenderer();
         TextRenderUtils.drawStringCenteredScaledMaxWidth("Aetheria" + " " + Aetheria.VERSION + " by " + EnumChatFormatting.RED + "h4mlock", fr, x + xSize / 2f, y + 15, false, 380, ThemeContext.MUTED);
-        ThemeContext.panel(x + 4, y + 29, SIDEBAR_WIDTH, ySize - 34);
+        ThemeContext.panel(x + 4, y + 29, SIDEBAR_WIDTH, ySize - 34, ThemeContext.SURFACE_PANEL);
 
         int innerPadding = 20 / adjScaleFactor;
         int innerLeft = x + 4 + innerPadding;
@@ -569,24 +672,32 @@ public class ConfigEditor extends GuiElement {
             ConfigProcessor.ProcessedCategory cat = entry.getValue();
             boolean isSelectedRoot = catKey.equals(selectedCategory);
 
-            boolean isViewingCategoryDirectly = selectedSubcategoryPath.isEmpty();
-            int categoryColor = isSelectedRoot ? ThemeContext.ACCENT : ThemeContext.MUTED;
+            int categoryColor = isSelectedRoot ? ThemeContext.ACCENT : ThemeContext.TEXT;
             boolean hasChildren = !cat.subcategories.isEmpty();
-            boolean catOpen = categoriesWithTreeOpen.contains(catKey);
+            boolean catOpen = isNodeOpen(categoryKey(catKey), categoriesWithTreeOpen.contains(catKey));
             String indicator = hasChildren ? (catOpen ? "▼ " : "▶ ") : "  ";
             int rowY = y + 70 + catY;
-            if (isSelectedRoot) {
-                ThemeContext.rect(innerLeft + 8, rowY - 3, innerRight - innerLeft - 18, 14,
-                        ThemeContext.withAlpha(ThemeContext.ACCENT, isViewingCategoryDirectly ? 0.24f : 0.12f));
-                ThemeContext.rect(innerLeft + 8, rowY - 3, 2, 14, ThemeContext.ACCENT);
-            }
             ThemeContext.text(fr, indicator + cat.name, innerLeft + 9 + BASE_INDENT, rowY, categoryColor);
             catY += 15;
 
             Set<List<String>> paths = getExpandedPaths(catKey);
-            if (categoriesWithTreeOpen.contains(catKey)) {
+            if (catOpen) {
                 boolean categoryHasSelection = !selectedSubcategoryPath.isEmpty() && isSelectedRoot;
-                catY = renderSubTree(cat.subcategories, cat, paths, 1, catY, y, innerLeft, fr, new ArrayList<>(), categoryHasSelection);
+                int rootStartCatY = catY;
+                int rootFull = fullGroupHeight(catKey, cat.subcategories, cat, paths, new ArrayList<>(), 1);
+                float rootReveal = progress(categoryKey(catKey), true);
+                int rootClip = (int) (rootFull * rootReveal);
+                boolean clipped = rootClip > 0;
+                if (clipped) GlScissorStack.push(innerLeft, y + 70 + rootStartCatY, innerRight, y + 70 + rootStartCatY + rootClip, scaleFactor);
+                try {
+                    if (rootClip > 0) {
+                        catY = renderSubTree(catKey, cat.subcategories, cat, paths, 1, catY, y, innerLeft, innerRight, fr,
+                                new ArrayList<>(), categoryHasSelection, rootReveal, scaleFactor);
+                    }
+                } finally {
+                    if (clipped) GlScissorStack.pop(scaleFactor);
+                }
+                if (rootClip < rootFull) catY = rootStartCatY + rootClip;
             }
         }
         catY += SIDEBAR_CONTENT_PADDING;
@@ -601,14 +712,21 @@ public class ConfigEditor extends GuiElement {
             categoryScroll.setValue((int) Math.ceil(categoryTotal - catBarSize * categoryTotal));
         }
         int catDist = innerBottom - innerTop - 12;
-        DrawContextUtils.fill(innerLeft + 2, innerTop + 5, innerLeft + 7, innerBottom - 5, ThemeContext.INSET);
-        DrawContextUtils.fill(innerLeft + 3, innerTop + 6 + (int) (catDist * catBarStart), innerLeft + 6, innerTop + 6 + (int) (catDist * catBarEnd), ThemeContext.ACCENT);
+        if (categoryTotal > innerBottom - innerTop - 2) {
+            DrawContextUtils.fill(innerLeft + 2, innerTop + 5, innerLeft + 7, innerBottom - 5, ThemeContext.INSET);
+            DrawContextUtils.fill(innerLeft + 3, innerTop + 6 + (int) (catDist * catBarStart), innerLeft + 6, innerTop + 6 + (int) (catDist * catBarEnd), ThemeContext.ACCENT);
+        }
+
+        if (categoryTotal > innerBottom - innerTop - 2) {
+            ThemeContext.scrollFade(innerLeft, innerTop, innerRight - innerLeft, 12, true);
+            ThemeContext.scrollFade(innerLeft, innerBottom - 12, innerRight - innerLeft, 12, false);
+        }
 
         GlScissorStack.pop(scaleFactor);
 
         TextRenderUtils.drawStringCenteredScaledMaxWidth("Categories", fr, x + 4 + SIDEBAR_WIDTH / 2f, y + 44, false, 120, ThemeContext.ACCENT);
 
-        ThemeContext.panel(x + RIGHT_PANEL_OFFSET, y + 29, xSize - RIGHT_PANEL_OFFSET - RIGHT_PANEL_GAP, ySize - 34);
+        ThemeContext.panel(x + RIGHT_PANEL_OFFSET, y + 29, xSize - RIGHT_PANEL_OFFSET - RIGHT_PANEL_GAP, ySize - 34, ThemeContext.SURFACE_PANEL);
 
         innerLeft = x + RIGHT_PANEL_OFFSET + innerPadding;
         innerRight = x + xSize - 5 - innerPadding;
@@ -651,19 +769,21 @@ public class ConfigEditor extends GuiElement {
 
         GlScissorStack.push(innerLeft + 1, innerTop + 1, innerRight - 1, innerBottom - 1, scaleFactor);
         float barSize = 1;
+        int optionContent = optionContentHeight();
 
         if (getSelectedCategory() != null && currentConfigEditing.containsKey(getSelectedCategory())) {
             ConfigProcessor.ProcessedCategory cat = currentConfigEditing.get(getSelectedCategory());
             int optionWidthDefault = innerRight - innerLeft - 20;
             GlStateManagerCompat.enableDepth();
             forEachOption(cat, -optionsScroll.getValue(), innerLeft, innerRight, innerTop, innerBottom, innerPadding, optionWidthDefault, (ed, edX, edY, edW) -> {
+                boolean hover = mouseX >= edX && mouseX <= edX + edW && mouseY >= edY && mouseY <= edY + ed.getHeight();
+                ed.setHovered(hover);
                 ed.render(edX, edY, edW);
                 return false;
             });
             GlStateManagerCompat.disableDepth();
-            int contentHeight = optionContentHeight();
-            if (contentHeight > 0) {
-                barSize = LerpUtils.clampZeroOne((float) (innerBottom - innerTop - 2) / (contentHeight + 5));
+            if (optionContent > 0) {
+                barSize = LerpUtils.clampZeroOne((float) (innerBottom - innerTop - 2) / (optionContent + 5));
             }
         }
 
@@ -680,24 +800,30 @@ public class ConfigEditor extends GuiElement {
             }
         }
 
+        if (optionContent + 5 > innerBottom - innerTop - 2) {
+            ThemeContext.scrollFade(innerLeft, innerTop, innerRight - innerLeft, 12, true);
+            ThemeContext.scrollFade(innerLeft, innerBottom - 12, innerRight - innerLeft, 12, false);
+        }
+
         GlScissorStack.pop(scaleFactor);
 
-        float optionsTotal = optionContentHeight();
-        optionsBarStart = optionsTotal > 0 ? optionsScroll.getValue() / optionsTotal : 0f;
+        optionsBarStart = optionContent > 0 ? optionsScroll.getValue() / (float) optionContent : 0f;
         optionsBarend = optionsBarStart + barSize;
         if (optionsBarend > 1) {
             optionsBarend = 1;
-            if (optionsTotal > 0 && optionsScroll.getTarget() / optionsTotal + barSize < 1) {
+            if (optionsScroll.getTarget() / (float) optionContent + barSize < 1) {
                 int target = optionsScroll.getTarget();
-                optionsScroll.setValue((int) Math.ceil(optionsTotal - barSize * optionsTotal));
+                optionsScroll.setValue(optionsScrollMax(optionContent, barSize));
                 optionsScroll.setTarget(target);
             } else {
-                optionsScroll.setValue((int) Math.ceil(optionsTotal - barSize * optionsTotal));
+                optionsScroll.setValue(optionsScrollMax(optionContent, barSize));
             }
         }
         int dist = innerBottom - innerTop - 12;
-        DrawContextUtils.fill(innerRight - 10, innerTop + 5, innerRight - 5, innerBottom - 5, ThemeContext.INSET);
-        DrawContextUtils.fill(innerRight - 9, innerTop + 6 + (int) (dist * optionsBarStart), innerRight - 6, innerTop + 6 + (int) (dist * optionsBarend), ThemeContext.ACCENT);
+        if (optionContent + 5 > innerBottom - innerTop - 2) {
+            DrawContextUtils.fill(innerRight - 10, innerTop + 5, innerRight - 5, innerBottom - 5, ThemeContext.INSET);
+            DrawContextUtils.fill(innerRight - 9, innerTop + 6 + (int) (dist * optionsBarStart), innerRight - 6, innerTop + 6 + (int) (dist * optionsBarend), ThemeContext.ACCENT);
+        }
 
         // Draw popovers after scrollbars so color pickers and dropdowns own the top render layer.
         GL11.glDisable(GL11.GL_SCISSOR_TEST);
@@ -729,17 +855,56 @@ public class ConfigEditor extends GuiElement {
         GlScissorStack.clear();
 
         if (tooltipToDisplay != null) {
-            TextRenderUtils.drawHoveringText(tooltipToDisplay, mouseX, mouseY, width, height, -1, fr);
+            TextRenderUtils.drawHoveringText(tooltipToDisplay, mouseX, mouseY, screenW, screenH, -1, fr);
         }
 
         GlStateManagerCompat.translate(0, 0, -2);
     }
 
-    private int renderSubTree(LinkedHashMap<String, ConfigProcessor.ProcessedSubcategory> subs, Object parent, Set<List<String>> expandedPaths, int depth, int catY, int y, int innerLeft, FontRenderer fr, List<String> parentPath, boolean parentInSelection) {
+    private int fullGroupHeight(String catKey, LinkedHashMap<String, ConfigProcessor.ProcessedSubcategory> subs,
+                                Object parent, Set<List<String>> paths, List<String> parentPath, int depth) {
+        int height = 0;
+        for (Map.Entry<String, ConfigProcessor.ProcessedSubcategory> entry : getVisibleSubcategories(subs, parent, depth)) {
+            height += TREE_ROW_HEIGHT;
+            List<String> childPath = new ArrayList<>(parentPath);
+            childPath.add(entry.getKey());
+            if (isNodeOpen(subKey(catKey, childPath), isPathExpanded(paths, parentPath, entry.getKey()))
+                    && !entry.getValue().subcategories.isEmpty()) {
+                height += fullGroupHeight(catKey, entry.getValue().subcategories, entry.getValue(), paths, childPath, depth + 1);
+            }
+        }
+        return height;
+    }
+
+    private int visibleGroupHeight(String catKey, LinkedHashMap<String, ConfigProcessor.ProcessedSubcategory> subs,
+                                   Object parent, Set<List<String>> paths, List<String> parentPath) {
+        int height = 0;
+        for (Map.Entry<String, ConfigProcessor.ProcessedSubcategory> entry : getVisibleSubcategories(subs, parent, 1)) {
+            height += TREE_ROW_HEIGHT;
+            List<String> childPath = new ArrayList<>(parentPath);
+            childPath.add(entry.getKey());
+            String nodeKey = subKey(catKey, childPath);
+            boolean logical = isPathExpanded(paths, parentPath, entry.getKey());
+            if (isNodeOpen(nodeKey, logical) && !entry.getValue().subcategories.isEmpty()) {
+                height += (int) (fullGroupHeight(catKey, entry.getValue().subcategories, entry.getValue(), paths, childPath, 2)
+                        * progress(nodeKey, logical));
+            }
+        }
+        return height;
+    }
+
+    private int groupClipHeight(String catKey, LinkedHashMap<String, ConfigProcessor.ProcessedSubcategory> subs,
+                                Object parent, Set<List<String>> paths, List<String> parentPath, int depth,
+                                String nodeKey, boolean logical) {
+        return (int) (fullGroupHeight(catKey, subs, parent, paths, parentPath, depth) * progress(nodeKey, logical));
+    }
+
+    private int renderSubTree(String catKey, LinkedHashMap<String, ConfigProcessor.ProcessedSubcategory> subs, Object parent, Set<List<String>> expandedPaths, int depth, int catY, int y, int innerLeft, int innerRight, FontRenderer fr, List<String> parentPath, boolean parentInSelection, float reveal, int scaleFactor) {
+        if (reveal <= 0f) return catY;
         List<Map.Entry<String, ConfigProcessor.ProcessedSubcategory>> visible = getVisibleSubcategories(subs, parent, depth);
         int lineX = innerLeft + 9 + BASE_INDENT + TREE_INDENT * (depth - 1);
         int textBaseX = innerLeft + 9 + BASE_INDENT + TREE_INDENT * depth;
-        int parentHeight = depth == 1 ? 15 : 13;
+        int parentHeight = depth == 1 ? 15 : TREE_ROW_HEIGHT;
         int parentCenterY = y + 70 + catY - parentHeight;
         int currentCatY = catY;
         int lastItemY = currentCatY;
@@ -748,21 +913,21 @@ public class ConfigEditor extends GuiElement {
         int firstAncestorY = -1;
         int lastAncestorY = -1;
 
-        int pathSize = parentPath.size();
         for (Map.Entry<String, ConfigProcessor.ProcessedSubcategory> subEntry : visible) {
             lastItemY = currentCatY;
-
-            boolean inPath = isPathExpanded(expandedPaths, parentPath, subEntry.getKey());
+            List<String> childPath = new ArrayList<>(parentPath);
+            childPath.add(subEntry.getKey());
+            String nodeKey = subKey(catKey, childPath);
+            boolean logical = isPathExpanded(expandedPaths, parentPath, subEntry.getKey());
+            boolean inPath = isNodeOpen(nodeKey, logical);
+            float childReveal = inPath ? progress(nodeKey, logical) : 0f;
             int itemCenterY = y + 70 + currentCatY;
 
-            parentPath.add(subEntry.getKey());
-            boolean isDeepest = selectedSubcategoryPath.equals(parentPath);
+            boolean isDeepest = selectedSubcategoryPath.equals(childPath);
             boolean isAncestor = !selectedSubcategoryPath.isEmpty() &&
-                    selectedSubcategoryPath.size() >= parentPath.size() &&
-                    selectedSubcategoryPath.subList(0, parentPath.size()).equals(parentPath);
+                    selectedSubcategoryPath.size() >= childPath.size() &&
+                    selectedSubcategoryPath.subList(0, childPath.size()).equals(childPath);
             boolean thisInSelection = isDeepest || isAncestor;
-            parentPath.remove(pathSize);
-
             if (thisInSelection) {
                 subtreeContainsSelection = true;
                 if (firstAncestorY == -1) firstAncestorY = currentCatY;
@@ -771,39 +936,42 @@ public class ConfigEditor extends GuiElement {
 
             int hColor = thisInSelection ? ThemeContext.ACCENT : ThemeContext.LINE;
             DrawContextUtils.fill(lineX, itemCenterY + 4, textBaseX - 2, itemCenterY + 5, hColor);
-
             boolean hasChildren = !subEntry.getValue().subcategories.isEmpty();
             String indicator = hasChildren ? (inPath ? "▼ " : "▶ ") : "  ";
-            if (isDeepest) {
-                ThemeContext.rect(textBaseX - 3, itemCenterY - 2, 2, 12, ThemeContext.ACCENT);
-            }
-            int textColor = isDeepest ? ThemeContext.ACCENT : hasChildren && inPath ? ThemeContext.TEXT : ThemeContext.MUTED;
+            if (isDeepest) ThemeContext.rect(textBaseX - 3, itemCenterY - 2, 2, 12, ThemeContext.ACCENT);
+            int textColor = isDeepest ? ThemeContext.TEXT : hasChildren && inPath ? ThemeContext.TEXT : ThemeContext.MUTED;
             ThemeContext.text(fr, indicator + subEntry.getValue().name, textBaseX, itemCenterY, textColor);
-            currentCatY += 13;
+            currentCatY += TREE_ROW_HEIGHT;
 
             if (inPath && hasChildren) {
-                parentPath.add(subEntry.getKey());
-                currentCatY = renderSubTree(subEntry.getValue().subcategories, subEntry.getValue(), expandedPaths, depth + 1, currentCatY, y, innerLeft, fr, parentPath, thisInSelection);
-                parentPath.remove(parentPath.size() - 1);
+                int groupStartCatY = currentCatY;
+                int full = fullGroupHeight(catKey, subEntry.getValue().subcategories, subEntry.getValue(), expandedPaths, childPath, depth + 1);
+                int clip = groupClipHeight(catKey, subEntry.getValue().subcategories, subEntry.getValue(), expandedPaths, childPath, depth + 1, nodeKey, logical);
+                boolean clipped = clip > 0;
+                if (clipped) GlScissorStack.push(innerLeft, y + 70 + groupStartCatY, innerRight, y + 70 + groupStartCatY + clip, scaleFactor);
+                try {
+                    if (clip > 0) {
+                        currentCatY = renderSubTree(catKey, subEntry.getValue().subcategories, subEntry.getValue(),
+                                expandedPaths, depth + 1, groupStartCatY, y, innerLeft, innerRight, fr, childPath, thisInSelection, childReveal, scaleFactor);
+                    }
+                } finally {
+                    if (clipped) GlScissorStack.pop(scaleFactor);
+                }
+                if (clip < full) currentCatY = groupStartCatY + clip;
             }
         }
 
         if (!visible.isEmpty()) {
             int trunkStart = parentCenterY + parentHeight / 2 + 3;
             int trunkEnd = y + 70 + lastItemY + 4;
-
             if (subtreeContainsSelection && firstAncestorY != -1) {
-                int cyanStart = trunkStart;
                 int cyanEnd = y + 70 + lastAncestorY + 4;
-                DrawContextUtils.fill(lineX, cyanStart, lineX + 1, cyanEnd, ThemeContext.ACCENT);
-                if (cyanEnd < trunkEnd) {
-                    DrawContextUtils.fill(lineX, cyanEnd, lineX + 1, trunkEnd, ThemeContext.LINE);
-                }
+                DrawContextUtils.fill(lineX, trunkStart, lineX + 1, cyanEnd, ThemeContext.ACCENT);
+                if (cyanEnd < trunkEnd) DrawContextUtils.fill(lineX, cyanEnd, lineX + 1, trunkEnd, ThemeContext.LINE);
             } else {
                 DrawContextUtils.fill(lineX, trunkStart, lineX + 1, trunkEnd, ThemeContext.LINE);
             }
         }
-
         return currentCatY;
     }
 
@@ -837,6 +1005,7 @@ public class ConfigEditor extends GuiElement {
     private boolean lastMousePressed = false;
 
     public boolean mouseInput(int mouseX, int mouseY, int button, boolean pressed) {
+        frameNow = System.currentTimeMillis();
         lastMouseButton = button;
         lastMousePressed = pressed;
         lastMouseX = mouseX;
@@ -849,11 +1018,9 @@ public class ConfigEditor extends GuiElement {
         int screenW2 = GuiScreenUtils.getScaledWindowWidth();
         int screenH2 = GuiScreenUtils.getScaledWindowHeight();
         int scaleFactor2 = GuiScreenUtils.getScaleFactor();
-        int width = screenW2;
-        int height = screenH2;
 
-        int xSize = Math.min(width - 100 / scaleFactor2, MAX_WIDTH);
-        int ySize = Math.min(height - 100 / scaleFactor2, 400);
+        int xSize = Math.min(screenW2 - 100 / scaleFactor2, MAX_WIDTH);
+        int ySize = Math.min(screenH2 - 100 / scaleFactor2, 400);
 
         int x = (screenW2 - xSize) / 2;
         int y = (screenH2 - ySize) / 2;
@@ -873,7 +1040,8 @@ public class ConfigEditor extends GuiElement {
         int optionsBarStartX = innerRight - 12;
         int optionsBarEndX = innerRight - 3;
 
-        int categoryY = -categoryScroll.getValue() + computeCategoryHeight();
+        int categoryContent = computeCategoryHeight();
+        int categoryY = -categoryScroll.getValue() + categoryContent;
         int catDist = innerBottom - innerTop - 12;
         float categoryTotalM = categoryY + categoryScroll.getValue();
         float catBarStart = categoryTotalM > 0 ? categoryScroll.getValue() / categoryTotalM : 0f;
@@ -884,8 +1052,11 @@ public class ConfigEditor extends GuiElement {
         int categoryBarStartX = x + innerPadding + 7;
         int categoryBarEndX = x + innerPadding + 12;
         keyboardScrollXCutoff = innerLeft - 10;
+        int barViewport = innerBottom - innerTop - 2;
+        boolean optionsScrollVisible = optionContentHeight() + 5 > barViewport;
+        boolean categoryScrollVisible = categoryContent > barViewport;
         if (lastMousePressed && lastMouseButton == 0) {
-            if (mouseX >= optionsBarStartX && mouseX <= optionsBarEndX && mouseY > innerTop + 6 && mouseY < innerBottom - 6) {
+            if (optionsScrollVisible && mouseX >= optionsBarStartX && mouseX <= optionsBarEndX && mouseY > innerTop + 6 && mouseY < innerBottom - 6) {
                 if (mouseY >= optionsBarStartY && mouseY <= optionsBarEndY) {
                     isDraggingOptionsScroll = true;
                     dragMouseStartY = mouseY;
@@ -900,13 +1071,13 @@ public class ConfigEditor extends GuiElement {
                 }
                 return true;
             }
-            if (mouseX >= categoryBarStartX && mouseX <= categoryBarEndX && mouseY > innerTop + 6 && mouseY < innerBottom - 6) {
+            if (categoryScrollVisible && mouseX >= categoryBarStartX && mouseX <= categoryBarEndX && mouseY > innerTop + 6 && mouseY < innerBottom - 6) {
                 if (mouseY >= categoryBarStartY && mouseY <= categoryBarEndY) {
                     isDraggingCategoryScroll = true;
                     dragMouseStartY = mouseY;
                     dragScrollStartValue = categoryScroll.getValue();
                 } else {
-                    int catY = -categoryScroll.getValue() + computeCategoryHeight();
+                    int catY = -categoryScroll.getValue() + categoryContent;
                     int visibleHeight = innerBottom - innerTop - 2;
                     int maxScroll = Math.max(0, catY + categoryScroll.getValue() - visibleHeight);
                     int newScroll = Math.max(0, Math.min((int) ((mouseY - innerTop - 6) / (float) dist * (catY + categoryScroll.getValue())), maxScroll));
@@ -942,8 +1113,7 @@ public class ConfigEditor extends GuiElement {
                 int newTarget = categoryScroll.getTarget() - dWheel * 30;
                 if (newTarget < 0) newTarget = 0;
 
-                int catContent = computeCategoryHeight();
-                int catY = -newTarget + catContent;
+                int catY = -newTarget + categoryContent;
                 float catBarSize = catY > 0 ? LerpUtils.clampZeroOne((float) (innerBottom - innerTop - 2) / (catY + newTarget)) : 1;
                 int barMax = (int) Math.floor((catY + newTarget) - catBarSize * (catY + newTarget));
                 if (newTarget > barMax) newTarget = barMax;
@@ -986,8 +1156,13 @@ public class ConfigEditor extends GuiElement {
                 }
                 catY += 15;
 
-                if (categoriesWithTreeOpen.contains(ck)) {
-                    int result = handleSubTreeClick(entry.getValue().subcategories, entry.getValue(), new ArrayList<>(), 1, catY, mouseX, mouseY, y, ck, treeClickLeft, treeClickRight);
+                boolean catOpen = isNodeOpen(categoryKey(ck), categoriesWithTreeOpen.contains(ck));
+                if (catOpen) {
+                    Set<List<String>> paths = getExpandedPaths(ck);
+                    int rootFull = fullGroupHeight(ck, entry.getValue().subcategories, entry.getValue(), paths, new ArrayList<>(), 1);
+                    int rootClip = (int) (rootFull * progress(categoryKey(ck), true));
+                    int clipBottom = y + 70 + catY + Math.min(rootClip, rootFull);
+                    int result = handleSubTreeClick(entry.getValue().subcategories, entry.getValue(), new ArrayList<>(), 1, catY, mouseX, mouseY, y, ck, treeClickLeft, treeClickRight, clipBottom);
                     if (result == -1) return true;
                     catY = result;
                 }
@@ -1035,22 +1210,28 @@ public class ConfigEditor extends GuiElement {
         return true;
     }
 
-    private int handleSubTreeClick(LinkedHashMap<String, ConfigProcessor.ProcessedSubcategory> subs, Object parent, List<String> parentPath, int depth, int catY, int mouseX, int mouseY, int y, String catKey, int treeClickLeft, int treeClickRight) {
+    private int handleSubTreeClick(LinkedHashMap<String, ConfigProcessor.ProcessedSubcategory> subs, Object parent, List<String> parentPath, int depth, int catY, int mouseX, int mouseY, int y, String catKey, int treeClickLeft, int treeClickRight, int clipBottom) {
         List<Map.Entry<String, ConfigProcessor.ProcessedSubcategory>> visible = getVisibleSubcategories(subs, parent, depth);
         Set<List<String>> expandedPaths = getExpandedPaths(catKey);
         for (Map.Entry<String, ConfigProcessor.ProcessedSubcategory> subEntry : visible) {
-            if (mouseY >= y + 70 + catY - 6 && mouseY <= y + 70 + catY + 6 && mouseX >= treeClickLeft && mouseX <= treeClickRight) {
-                List<String> targetPath = new ArrayList<>(parentPath);
-                targetPath.add(subEntry.getKey());
-                clickSubcategory(catKey, targetPath);
+            List<String> childPath = new ArrayList<>(parentPath);
+            childPath.add(subEntry.getKey());
+            int rowTop = y + 70 + catY;
+            if (rowTop + 9 <= clipBottom && mouseY >= rowTop - 9 && mouseY <= rowTop + 9
+                    && mouseX >= treeClickLeft && mouseX <= treeClickRight) {
+                clickSubcategory(catKey, childPath);
                 return -1;
             }
-            catY += 13;
+            catY += TREE_ROW_HEIGHT;
 
-            if (isPathExpanded(expandedPaths, parentPath, subEntry.getKey()) && !subEntry.getValue().subcategories.isEmpty()) {
-                List<String> childPath = new ArrayList<>(parentPath);
-                childPath.add(subEntry.getKey());
-                int result = handleSubTreeClick(subEntry.getValue().subcategories, subEntry.getValue(), childPath, depth + 1, catY, mouseX, mouseY, y, catKey, treeClickLeft, treeClickRight);
+            String nodeKey = subKey(catKey, childPath);
+            boolean logical = isPathExpanded(expandedPaths, parentPath, subEntry.getKey());
+            if (isNodeOpen(nodeKey, logical) && !subEntry.getValue().subcategories.isEmpty()) {
+                int clip = groupClipHeight(catKey, subEntry.getValue().subcategories, subEntry.getValue(),
+                        expandedPaths, childPath, depth + 1, nodeKey, logical);
+                int childClipBottom = y + 70 + catY + clip;
+                int result = handleSubTreeClick(subEntry.getValue().subcategories, subEntry.getValue(), childPath,
+                        depth + 1, catY, mouseX, mouseY, y, catKey, treeClickLeft, treeClickRight, childClipBottom);
                 if (result == -1) return -1;
                 catY = result;
             }
@@ -1081,19 +1262,6 @@ public class ConfigEditor extends GuiElement {
         paths.removeIf(p -> p.size() >= path.size() && p.subList(0, path.size()).equals(path));
     }
 
-    private int treeSubcategoryCount(LinkedHashMap<String, ConfigProcessor.ProcessedSubcategory> subs, Object parent, Set<List<String>> expandedPaths, List<String> parentPath, int depth) {
-        int count = 0;
-        for (Map.Entry<String, ConfigProcessor.ProcessedSubcategory> subEntry : getVisibleSubcategories(subs, parent, depth)) {
-            count++;
-            if (isPathExpanded(expandedPaths, parentPath, subEntry.getKey()) && !subEntry.getValue().subcategories.isEmpty()) {
-                List<String> childPath = new ArrayList<>(parentPath);
-                childPath.add(subEntry.getKey());
-                count += treeSubcategoryCount(subEntry.getValue().subcategories, subEntry.getValue(), expandedPaths, childPath, depth + 1);
-            }
-        }
-        return count;
-    }
-
     private static final int SIDEBAR_CONTENT_PADDING = 15;
 
     private int computeCategoryHeight() {
@@ -1101,11 +1269,14 @@ public class ConfigEditor extends GuiElement {
         for (Map.Entry<String, ConfigProcessor.ProcessedCategory> entry : getCurrentConfigEditing().entrySet()) {
             h += 15;
             String catKey = entry.getKey();
-            if (categoriesWithTreeOpen.contains(catKey)) {
+            boolean open = isNodeOpen(categoryKey(catKey), categoriesWithTreeOpen.contains(catKey));
+            if (open) {
                 ConfigProcessor.ProcessedCategory cat = processedConfig.get(catKey);
                 if (cat != null) {
                     Set<List<String>> paths = getExpandedPaths(catKey);
-                    h += treeSubcategoryCount(cat.subcategories, cat, paths, new ArrayList<>(), 1) * 13;
+                    int rootFull = fullGroupHeight(catKey, cat.subcategories, cat, paths, new ArrayList<>(), 1);
+                    int rootClip = (int) (rootFull * progress(categoryKey(catKey), true));
+                    h += Math.min(rootClip, visibleGroupHeight(catKey, cat.subcategories, cat, paths, new ArrayList<>()));
                 }
             }
         }
@@ -1247,9 +1418,7 @@ public class ConfigEditor extends GuiElement {
                 int dist = innerBottom - innerTop - 12;
                 float visibleHeight = innerBottom - innerTop - 2;
                 float totalContent = visibleHeight / Math.max(0.01f, optionsBarend - optionsBarStart);
-                float scrollDelta = (mouseY - dragMouseStartY) * totalContent / dist;
-                int maxScroll = Math.max(0, (int) (totalContent - visibleHeight));
-                int newScroll = Math.max(0, Math.min((int) (dragScrollStartValue + scrollDelta), maxScroll));
+                int newScroll = draggedScroll(dragScrollStartValue, mouseY, dragMouseStartY, dist, visibleHeight, totalContent);
                 optionsScroll.setValue(newScroll);
                 optionsScroll.setTarget(newScroll);
             } else {
@@ -1278,9 +1447,7 @@ public class ConfigEditor extends GuiElement {
                     int dist = innerBottom - innerTop - 12;
                     float visibleHeight = innerBottom - innerTop - 2;
                     float totalContent = visibleHeight / Math.max(0.01f, categoryBarSize);
-                    float scrollDelta = (mouseY - dragMouseStartY) * totalContent / dist;
-                    int maxScroll = Math.max(0, (int) (totalContent - visibleHeight));
-                    int newScroll = Math.max(0, Math.min((int) (dragScrollStartValue + scrollDelta), maxScroll));
+                    int newScroll = draggedScroll(dragScrollStartValue, mouseY, dragMouseStartY, dist, visibleHeight, totalContent);
                     categoryScroll.setValue(newScroll);
                     categoryScroll.setTarget(newScroll);
                 }

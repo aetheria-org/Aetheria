@@ -101,7 +101,7 @@ public final class RoutesTab implements MenuTab {
             if (searchField.isClosing()) searchField.render();
         } else {
             boolean hover = hits.hover(x, toolbarY, SEARCH_PILL_W, ThemeContext.FIELD_H);
-            ThemeContext.rect(x, toolbarY, SEARCH_PILL_W, ThemeContext.FIELD_H, ThemeContext.INSET);
+            ThemeContext.inset(x, toolbarY, SEARCH_PILL_W, ThemeContext.FIELD_H);
             ThemeContext.border(x, toolbarY, SEARCH_PILL_W, ThemeContext.FIELD_H,
                     hover ? ThemeContext.BTN_BORDER : ThemeContext.LINE);
             String shown = query.isEmpty() ? Strings.SEARCH_PLACEHOLDER

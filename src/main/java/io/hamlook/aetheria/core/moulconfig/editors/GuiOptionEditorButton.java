@@ -30,13 +30,9 @@ public class GuiOptionEditorButton extends GuiOptionEditor {
     public void render(int x, int y, int width) {
         super.render(x, y, width);
 
-        int height = getHeight();
-
-        int buttonWidth = Math.max(1, Math.min(120, width / 3 - 10));
-        int buttonX = controlCenterX(x, width) - buttonWidth / 2;
-        int buttonY = controlY(y, height, 16);
-        ThemeContext.buttonVisual(MinecraftCompat.getFontRenderer(), buttonText == null ? "" : buttonText,
-                buttonX, buttonY, buttonWidth, 16, true, false, false);
+        ThemeContext.texturedButton(MinecraftCompat.getFontRenderer(), buttonText,
+                controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W),
+                controlY(y, getHeight(), ThemeContext.TEXTURED_BUTTON_H), 44);
     }
 
     @Override
@@ -47,11 +43,10 @@ public class GuiOptionEditorButton extends GuiOptionEditor {
     @Override
     public boolean mouseInput(int x, int y, int width, int mouseX, int mouseY, int button, boolean pressed) {
         if (pressed) {
-            int height = getHeight();
-            int buttonWidth = Math.max(1, Math.min(120, width / 3 - 10));
-            int buttonLeft = controlCenterX(x, width) - buttonWidth / 2;
-            int buttonY = controlY(y, height, 16);
-            if (mouseX > buttonLeft && mouseX < buttonLeft + buttonWidth && mouseY > buttonY && mouseY < buttonY + 16) {
+            int buttonLeft = controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W);
+            int buttonY = controlY(y, getHeight(), ThemeContext.TEXTURED_BUTTON_H);
+            if (mouseX > buttonLeft && mouseX < buttonLeft + ThemeContext.TEXTURED_BUTTON_W
+                    && mouseY > buttonY && mouseY < buttonY + ThemeContext.TEXTURED_BUTTON_H) {
                 invokeRunnable(runnableId);
                 return true;
             }

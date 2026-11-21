@@ -43,9 +43,7 @@ public final class Modals {
         }
 
         void frame(int[] b, float alpha) {
-            ThemeContext.rect(b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, ThemeContext.withAlpha(ThemeContext.EDGE, alpha));
-            ThemeContext.rect(b[0], b[1], b[2], b[3], ThemeContext.withAlpha(ThemeContext.PANEL, alpha));
-            ThemeContext.border(b[0], b[1], b[2], b[3], ThemeContext.LINE);
+            ThemeContext.panel(b[0], b[1], b[2], b[3], ThemeContext.PANEL, alpha);
         }
 
         List<String> wrap(FontRenderer fr, String text, int width) {
@@ -156,9 +154,7 @@ public final class Modals {
             int bx = Math.min(x, sw - w - 4);
             int by = Math.min(y, sh - h - 4);
 
-            ThemeContext.rect(bx - 1, by - 1, w + 2, h + 2, ThemeContext.withAlpha(ThemeContext.EDGE, gui.modalAlpha()));
-            ThemeContext.rect(bx, by, w, h, ThemeContext.withAlpha(ThemeContext.INSET, gui.modalAlpha()));
-            ThemeContext.border(bx, by, w, h, ThemeContext.LINE);
+            ThemeContext.panel(bx, by, w, h, ThemeContext.INSET, gui.modalAlpha());
 
             int rowY = by + 2;
             for (Entry e : entries) {
@@ -324,7 +320,7 @@ public final class Modals {
                 y += 11;
 
                 int fieldY = y, fieldW = w - 32;
-                ThemeContext.rect(x, fieldY, fieldW, ThemeContext.FIELD_H, ThemeContext.INSET);
+                ThemeContext.inset(x, fieldY, fieldW, ThemeContext.FIELD_H);
                 ThemeContext.border(x, fieldY, fieldW, ThemeContext.FIELD_H, error ? ThemeContext.DANGER : ThemeContext.LINE);
                 GuiScreenUtils.setX(nameField, x + 4);
                 GuiScreenUtils.setY(nameField, fieldY + 4);

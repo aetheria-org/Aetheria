@@ -9,15 +9,22 @@ import io.hamlook.aetheria.utils.compat.DrawContextUtils;
 import io.hamlook.aetheria.utils.compat.GlStateManagerCompat;
 import io.hamlook.aetheria.utils.compat.MinecraftCompat;
 import io.hamlook.aetheria.utils.render.TextRenderUtils;
+import lombok.Setter;
 import net.minecraft.client.gui.FontRenderer;
 
 public abstract class GuiOptionEditor {
 
     protected final ConfigProcessor.ProcessedOption option;
     private static final int HEIGHT = 45;
+    @Setter
+    private boolean hovered;
 
     public GuiOptionEditor(ConfigProcessor.ProcessedOption option) {
         this.option = option;
+    }
+
+    protected int rowColor() {
+        return hovered ? ThemeContext.SURFACE_ROW_HOVER : ThemeContext.SURFACE_ROW;
     }
 
     protected int controlCenterX(int x, int width) {
@@ -36,7 +43,7 @@ public abstract class GuiOptionEditor {
         int height = getHeight();
 
         FontRenderer fr = MinecraftCompat.getFontRenderer();
-        ThemeContext.panel(x, y, width, height);
+        ThemeContext.panel(x, y, width, height, rowColor());
         ThemeContext.rect(x, y, 2, height, ThemeContext.ACCENT);
         TextRenderUtils.drawStringScaledMaxWidth(option.name, fr, x + 10, y + 6, false, width * 2 / 3 - 18, ThemeContext.TEXT);
         renderDescription(x, y, width);
@@ -48,7 +55,7 @@ public abstract class GuiOptionEditor {
         int descWidth = Math.max(20, width * 2 / 3 - 18);
         int lineCount = DrawContextUtils.wrapFormattedText(fr, option.desc, descWidth).size();
 
-        if (lineCount <= 0) return;
+        if (lineCount == 0) return;
 
         float paraHeight = 9 * lineCount - 1;
 
@@ -59,7 +66,6 @@ public abstract class GuiOptionEditor {
         }
         if (paraHeight > HEIGHT - 27) {
             scale *= (HEIGHT - 27f) / paraHeight;
-            paraHeight = HEIGHT - 27f;
         }
 
         GlStateManagerCompat.pushMatrix();

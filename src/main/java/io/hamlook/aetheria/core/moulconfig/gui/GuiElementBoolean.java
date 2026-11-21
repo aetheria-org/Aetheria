@@ -4,7 +4,6 @@
 package io.hamlook.aetheria.core.moulconfig.gui;
 
 import io.hamlook.aetheria.ThemeContext;
-import io.hamlook.aetheria.utils.LerpUtils;
 import io.hamlook.aetheria.utils.compat.MouseCompat;
 
 import java.util.function.Consumer;
@@ -20,8 +19,8 @@ public class GuiElementBoolean extends GuiElement {
     private int animation = 0;
     private long lastMillis = 0;
 
-    private static final int xSize = 30;
-    private static final int ySize = 16;
+    private static final int xSize = 48;
+    private static final int ySize = 14;
 
     public GuiElementBoolean(int x, int y, boolean value, Consumer<Boolean> toggleCallback) {
         this(x, y, value, 0, toggleCallback);
@@ -59,12 +58,7 @@ public class GuiElementBoolean extends GuiElement {
             animation = previewValue ? Math.max(12, animation) : Math.min(24, animation);
         }
 
-        float anim = LerpUtils.sigmoidZeroOne(this.animation / 36f);
-        int trackOn = ThemeContext.mixArgb(ThemeContext.INSET, ThemeContext.ACCENT, 0.35f);
-        ThemeContext.rect(x, y, 30, 16, ThemeContext.mixArgb(ThemeContext.INSET, trackOn, anim));
-        ThemeContext.border(x, y, 30, 16, ThemeContext.LINE);
-        int knobX = x + 2 + Math.round(anim * 14);
-        ThemeContext.rect(knobX, y + 3, 12, 10, ThemeContext.mixArgb(ThemeContext.MUTED, ThemeContext.ACCENT, anim));
+        ThemeContext.texturedToggle(x, y, animation / 36f);
     }
 
     @Override

@@ -3,6 +3,7 @@
 
 package io.hamlook.aetheria.core.moulconfig.editors;
 
+import io.hamlook.aetheria.ThemeContext;
 import io.hamlook.aetheria.core.moulconfig.gui.GuiElementBoolean;
 import io.hamlook.aetheria.core.moulconfig.gui.config.ConfigProcessor;
 
@@ -20,7 +21,7 @@ public class GuiOptionEditorBoolean extends GuiOptionEditor {
         super.render(x, y, width);
         int height = getHeight();
 
-        bool.x = controlCenterX(x, width) - 15;
+        bool.x = controlLeft(x, width, ThemeContext.TEXTURED_TOGGLE_W);
         bool.y = controlY(y, height, 16);
         bool.render();
     }
@@ -28,7 +29,7 @@ public class GuiOptionEditorBoolean extends GuiOptionEditor {
     @Override
     public boolean mouseInput(int x, int y, int width, int mouseX, int mouseY) {
         int height = getHeight();
-        bool.x = controlCenterX(x, width) - 15;
+        bool.x = controlLeft(x, width, ThemeContext.TEXTURED_TOGGLE_W);
         bool.y = controlY(y, height, 16);
         return bool.mouseInput(mouseX, mouseY);
     }
@@ -36,7 +37,7 @@ public class GuiOptionEditorBoolean extends GuiOptionEditor {
     @Override
     public boolean mouseInput(int x, int y, int width, int mouseX, int mouseY, int button, boolean pressed) {
         int height = getHeight();
-        bool.x = controlCenterX(x, width) - 15;
+        bool.x = controlLeft(x, width, ThemeContext.TEXTURED_TOGGLE_W);
         bool.y = controlY(y, height, 16);
         return bool.mouseInput(mouseX, mouseY, button, pressed);
     }

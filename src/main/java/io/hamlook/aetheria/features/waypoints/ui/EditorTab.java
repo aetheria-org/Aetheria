@@ -166,7 +166,7 @@ public final class EditorTab implements MenuTab {
             String desc = empty ? Strings.DESC_PLACEHOLDER : g.description;
             boolean hover = hits.hover(x, y, w, ThemeContext.FIELD_H);
             if (hover) {
-                ThemeContext.rect(x, y, w, ThemeContext.FIELD_H, ThemeContext.INSET);
+                ThemeContext.inset(x, y, w, ThemeContext.FIELD_H);
                 ThemeContext.border(x, y, w, ThemeContext.FIELD_H, ThemeContext.LINE);
             }
             ThemeContext.text(fr, ThemeContext.fit(fr, desc, w - 8), x + 4, y + 8,

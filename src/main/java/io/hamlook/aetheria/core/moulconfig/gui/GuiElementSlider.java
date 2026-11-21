@@ -43,7 +43,7 @@ public class GuiElementSlider extends GuiElement {
             v = snap((mouseX - x) * (maxValue - minValue) / width + minValue);
         }
 
-        ThemeContext.slider(x, y, width, v, minValue, maxValue);
+        ThemeContext.texturedSlider(x, y, width, v, minValue, maxValue);
     }
 
     @Override

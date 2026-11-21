@@ -35,17 +35,14 @@ public class GuiOptionEditorKeybind extends GuiOptionEditor {
     public void render(int x, int y, int width) {
         super.render(x, y, width);
 
-        int height = getHeight();
-        int buttonWidth = keybindButtonWidth(width);
-        int groupWidth = buttonWidth + 13;
-        int buttonX = controlCenterX(x, width) - groupWidth / 2;
-        int buttonY = controlY(y, height, 16);
+        int buttonX = controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W);
+        int buttonY = controlY(y, getHeight(), ThemeContext.TEXTURED_BUTTON_H);
 
-        ThemeContext.buttonVisual(MinecraftCompat.getFontRenderer(), editingKeycode ? CAPTURING_LABEL : KeybindHelper.getKeyName(keyCode),
-                buttonX, buttonY, buttonWidth, 16, true, false, editingKeycode);
+        ThemeContext.texturedButton(MinecraftCompat.getFontRenderer(),
+                editingKeycode ? CAPTURING_LABEL : KeybindHelper.getKeyName(keyCode), buttonX, buttonY, 40);
 
         GlStateManagerCompat.color(1, 1, 1, 1);
-        TextureCompat.drawBoundTextured(RESET, buttonX + buttonWidth + 3, buttonY + 3, 10, 11, 0, 0, 1, 1);
+        TextureCompat.drawBoundTextured(RESET, buttonX + ThemeContext.TEXTURED_BUTTON_W + 3, buttonY + 3, 10, 11, 0, 0, 1, 1);
     }
 
     @Override
@@ -54,25 +51,17 @@ public class GuiOptionEditorKeybind extends GuiOptionEditor {
     }
 
     private boolean isOverButton(int x, int y, int width, int mouseX, int mouseY) {
-        int height = getHeight();
-        int buttonWidth = keybindButtonWidth(width);
-        int buttonX = controlCenterX(x, width) - (buttonWidth + 13) / 2;
-        int buttonY = controlY(y, height, 16);
-        return mouseX > buttonX && mouseX < buttonX + buttonWidth
-                && mouseY > buttonY && mouseY < buttonY + 16;
+        int buttonX = controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W);
+        int buttonY = controlY(y, getHeight(), ThemeContext.TEXTURED_BUTTON_H);
+        return mouseX > buttonX && mouseX < buttonX + ThemeContext.TEXTURED_BUTTON_W
+                && mouseY > buttonY && mouseY < buttonY + ThemeContext.TEXTURED_BUTTON_H;
     }
 
     private boolean isOverReset(int x, int y, int width, int mouseX, int mouseY) {
-        int height = getHeight();
-        int buttonWidth = keybindButtonWidth(width);
-        int buttonX = controlCenterX(x, width) - (buttonWidth + 13) / 2;
-        int buttonY = controlY(y, height, 16);
-        return mouseX > buttonX + buttonWidth + 3 && mouseX < buttonX + buttonWidth + 13
+        int buttonX = controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W);
+        int buttonY = controlY(y, getHeight(), ThemeContext.TEXTURED_BUTTON_H);
+        return mouseX > buttonX + ThemeContext.TEXTURED_BUTTON_W + 3 && mouseX < buttonX + ThemeContext.TEXTURED_BUTTON_W + 13
                 && mouseY > buttonY + 3 && mouseY < buttonY + 14;
-    }
-
-    private int keybindButtonWidth(int width) {
-        return Math.max(1, Math.min(60, width / 3 - 23));
     }
 
     @Override

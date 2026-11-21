@@ -41,7 +41,7 @@ class DrawContext {
         GL11.glEnable(GL11.GL_SCISSOR_TEST)
         val factor = GuiScreenUtils.getScaleFactor()
         val displayHeight = GuiScreenUtils.getDisplayHeight()
-        GL11.glScissor(x * factor, (displayHeight - (y + height) * factor), width * factor, height * factor)
+        GL11.glScissor(x * factor, displayHeight - (y + height) * factor, width * factor, height * factor)
     }
 
     fun disableScissor() {
