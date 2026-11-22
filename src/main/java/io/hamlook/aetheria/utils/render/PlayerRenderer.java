@@ -14,7 +14,10 @@ import net.minecraft.client.renderer.OpenGlHelper;
 //#else
 //$$ import net.minecraft.client.gui.DrawContext;
 //$$ import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+//$$ import net.minecraft.client.render.DiffuseLighting;
 //$$ import net.minecraft.client.network.AbstractClientPlayerEntity;
+//$$ import net.minecraft.entity.player.PlayerEntity;
+//$$ import net.minecraft.entity.player.PlayerModelPart;
 //$$ import net.minecraft.client.util.DefaultSkinHelper;
 //$$ import net.minecraft.client.util.SkinTextures;
 //$$ import net.minecraft.client.world.ClientWorld;
@@ -129,7 +132,7 @@ public class PlayerRenderer {
                 //#if MC < 1.16
                 @Override
                 public boolean isWearing(EnumPlayerModelParts part) {
-                    return part == EnumPlayerModelParts.CAPE || super.isWearing(part);
+                    return true;
                 }
                 //#endif
             };
@@ -162,7 +165,20 @@ public class PlayerRenderer {
         //$$             if (cape.resourceLocation.equals(cached.capeTexture())) return cached;
         //$$             return new SkinTextures(cached.texture(), cached.textureUrl(), cape.resourceLocation, cached.elytraTexture(), cached.model(), cached.secure());
         //$$         }
+        //$$         @Override
+        //$$         public boolean isInvisibleTo(PlayerEntity player) {
+        //$$             return true;
+        //$$         }
+        //$$         @Override
+        //$$         public net.minecraft.scoreboard.Team getScoreboardTeam() {
+        //$$             return null;
+        //$$         }
+        //$$         @Override
+        //$$         public boolean isPartVisible(PlayerModelPart part) {
+        //$$             return true;
+        //$$         }
         //$$     };
+        //$$     player.updatePosition(0.0, 0.0, 0.0);
         //$$     cachedModels.put(username, player);
         //$$ }
         //$$ RenderHelperCompat.enableGUIStandardItemLighting();
@@ -327,15 +343,17 @@ public class PlayerRenderer {
         //$$ try {
         //$$     matrices.translate(posX, posY, 50.0);
         //$$     matrices.scale(scale, scale, -scale);
-        //$$     matrices.translate(0.0f, entity.getHeight() * 0.5f + scale, 0.0f);
         //$$     matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180f));
         //$$     RenderHelperCompat.enableGUIStandardItemLighting();
+        //$$     DiffuseLighting.method_34742();
+        //$$     dispatcher.setRenderShadows(false);
         //$$     GlStateManagerCompat.color(1f,1f,1f,1f);
         //$$     dispatcher.render(entity, 0.0, 0.0, 0.0, modelYaw, partialTicks, matrices,
         //$$             ctx.getVertexConsumers(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
         //$$     ctx.draw();
         //$$ } finally {
         //$$     matrices.pop();
+        //$$     dispatcher.setRenderShadows(true);
         //$$     dispatcher.setRotation(oldRotation);
         //$$     entity.prevYaw = oldPrevYaw;
         //$$     entity.bodyYaw = oldBodyYaw;
@@ -345,6 +363,7 @@ public class PlayerRenderer {
         //$$     entity.headYaw = oldHeadYaw;
         //$$     entity.prevHeadYaw = oldPrevHeadYaw;
         //$$     GlStateManagerCompat.resetColor();
+        //$$     DiffuseLighting.enableGuiDepthLighting();
         //$$ }
         //#endif
     }
