@@ -266,7 +266,7 @@ public class ItemRegistry {
         return clean;
     }
 
-    private static String toTitleCase(String input) {
+    public static String toTitleCase(String input) {
         if (input == null || input.isEmpty()) return input;
         StringBuilder sb = new StringBuilder();
         boolean capitalize = true;
