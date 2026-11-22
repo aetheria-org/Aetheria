@@ -31,6 +31,7 @@ import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.EntityLivingBase;
 //#if MC < 1.16
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EnumPlayerModelParts;
 //#endif
 import net.minecraft.util.ResourceLocation;
@@ -133,6 +134,16 @@ public class PlayerRenderer {
                 @Override
                 public boolean isWearing(EnumPlayerModelParts part) {
                     return true;
+                }
+
+                @Override
+                public boolean isInvisibleToPlayer(EntityPlayer player) {
+                    return true;
+                }
+
+                @Override
+                public net.minecraft.scoreboard.Team getTeam() {
+                    return null;
                 }
                 //#endif
             };
