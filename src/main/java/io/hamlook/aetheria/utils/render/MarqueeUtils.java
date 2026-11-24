@@ -17,13 +17,18 @@ public final class MarqueeUtils {
     private MarqueeUtils() {}
 
     public static void draw(FontRenderer font, String text, int x, int y, int windowWidth, int color, boolean shadow) {
+        draw(font, text, x, y, windowWidth, color, shadow, SPEED_PX_PER_SEC, HOLD_MS);
+    }
+
+    public static void draw(FontRenderer font, String text, int x, int y, int windowWidth, int color, boolean shadow,
+                            float speedPxPerSec, long holdMs) {
         if (text == null || text.isEmpty() || windowWidth <= 0) return;
         int textWidth = DrawContextUtils.getStringWidth(font, text);
         if (textWidth <= windowWidth) {
             DrawContextUtils.drawText(font, text, x, y, color, shadow);
             return;
         }
-        int offset = offsetFor(textWidth, windowWidth);
+        int offset = offsetFor(textWidth, windowWidth, speedPxPerSec, holdMs);
         int[] ends = prefixWidths(font, text);
         int start = firstVisible(text, ends, offset);
         int end = lastVisible(text, ends, offset + windowWidth, start);
@@ -34,31 +39,39 @@ public final class MarqueeUtils {
 
     public static void drawCentered(FontRenderer font, String text, int centerX, int y,
                                     int windowWidth, int color, boolean shadow) {
+        drawCentered(font, text, centerX, y, windowWidth, color, shadow, SPEED_PX_PER_SEC, HOLD_MS);
+    }
+
+    public static void drawCentered(FontRenderer font, String text, int centerX, int y,
+                                    int windowWidth, int color, boolean shadow,
+                                    float speedPxPerSec, long holdMs) {
         if (text == null || text.isEmpty() || windowWidth <= 0) return;
         int textWidth = DrawContextUtils.getStringWidth(font, text);
         if (textWidth <= windowWidth) {
             DrawContextUtils.drawText(font, text, centerX - textWidth / 2, y, color, shadow);
             return;
         }
-        draw(font, text, centerX - windowWidth / 2, y, windowWidth, color, shadow);
+        draw(font, text, centerX - windowWidth / 2, y, windowWidth, color, shadow, speedPxPerSec, holdMs);
     }
 
-    private static int offsetFor(int textWidth, int windowWidth) {
+    private static int offsetFor(int textWidth, int windowWidth, float speedPxPerSec, long holdMs) {
         int travel = textWidth - windowWidth;
         if (travel <= 0) return 0;
-        return Math.round(travel * progressFor(textWidth));
+        return Math.round(travel * progressFor(textWidth, speedPxPerSec, holdMs));
     }
 
-    private static float progressFor(int textWidth) {
-        long travelMs = Math.max(1L, (long) (textWidth * 1000f / SPEED_PX_PER_SEC));
-        long period = (HOLD_MS + travelMs) * 2L;
+    private static float progressFor(int textWidth, float speedPxPerSec, long holdMs) {
+        float speed = Math.max(1f, speedPxPerSec);
+        long travelMs = Math.max(1L, (long) (textWidth * 1000f / speed));
+        long hold = Math.max(0L, holdMs);
+        long period = (hold + travelMs) * 2L;
         long t = System.currentTimeMillis() % period;
-        if (t < HOLD_MS) return 0f;
-        t -= HOLD_MS;
+        if (t < hold) return 0f;
+        t -= hold;
         if (t < travelMs) return (float) t / travelMs;
         t -= travelMs;
-        if (t < HOLD_MS) return 1f;
-        t -= HOLD_MS;
+        if (t < hold) return 1f;
+        t -= hold;
         return 1f - (float) t / travelMs;
     }
 

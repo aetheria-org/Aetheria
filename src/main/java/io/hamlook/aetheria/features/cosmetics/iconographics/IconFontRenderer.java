@@ -106,12 +106,12 @@ public final class IconFontRenderer extends FontRenderer {
     /** Compatibility helper used by the iconographic tooltip. */
     public int drawCenteredString(String text, int xCenter, int yCenter) {
         int width = getStringWidth(text);
-        return drawString(text, xCenter - width / 2, yCenter - FONT_HEIGHT / 2, 0xFFFFFFFF);
+        return drawString(text, xCenter - width / 2, yCenter - this.FONT_HEIGHT / 2, 0xFFFFFFFF);
     }
 
     public int drawCenteredString(String text, int xCenter, int yCenter, Color color) {
         int width = getStringWidth(text);
-        return drawString(text, xCenter - width / 2, yCenter - FONT_HEIGHT / 2, color.getRGB());
+        return drawString(text, xCenter - width / 2, yCenter - this.FONT_HEIGHT / 2, color.getRGB());
     }
 
     /** Retains the previous custom-renderer width helper for existing callers. */

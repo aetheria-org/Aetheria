@@ -45,6 +45,7 @@ public final class LerpUtils {
         public LerpingInteger(int initialValue, int timeToReachTarget) {
             this.targetValue = this.lerpValue = initialValue;
             this.timeToReachTarget = timeToReachTarget;
+            this.lastMillis = System.currentTimeMillis();
         }
 
         public LerpingInteger(int initialValue) {
@@ -53,7 +54,10 @@ public final class LerpUtils {
 
         public void tick() {
             int lastTimeSpent = timeSpent;
-            this.timeSpent += System.currentTimeMillis() - lastMillis;
+            long delta = System.currentTimeMillis() - lastMillis;
+            if (delta < 0L) delta = 0L;
+            if (delta > 50L) delta = 50L;
+            this.timeSpent += (int) delta;
 
             float lastDistPercent = lastTimeSpent / (float) timeToReachTarget;
             float distPercent = timeSpent / (float) timeToReachTarget;
@@ -109,6 +113,7 @@ public final class LerpUtils {
         public LerpingFloat(float initialValue, int timeToReachTarget) {
             this.targetValue = this.lerpValue = initialValue;
             this.timeToReachTarget = timeToReachTarget;
+            this.lastMillis = System.currentTimeMillis();
         }
 
         public LerpingFloat(int initialValue) {
@@ -117,7 +122,10 @@ public final class LerpUtils {
 
         public void tick() {
             int lastTimeSpent = timeSpent;
-            this.timeSpent += System.currentTimeMillis() - lastMillis;
+            long delta = System.currentTimeMillis() - lastMillis;
+            if (delta < 0L) delta = 0L;
+            if (delta > 50L) delta = 50L;
+            this.timeSpent += (int) delta;
 
             float lastDistPercent = lastTimeSpent / (float) timeToReachTarget;
             float distPercent = timeSpent / (float) timeToReachTarget;

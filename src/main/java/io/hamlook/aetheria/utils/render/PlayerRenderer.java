@@ -1,6 +1,7 @@
 package io.hamlook.aetheria.utils.render;
 
 import com.mojang.authlib.GameProfile;
+import io.hamlook.aetheria.Resources;
 import io.hamlook.aetheria.features.capes.Cape;
 import io.hamlook.aetheria.features.capes.CapeManager;
 import io.hamlook.aetheria.utils.SkinManager;
@@ -45,32 +46,61 @@ public class PlayerRenderer {
     private static final ThreadLocal<Cape> capePreview = new ThreadLocal<>();
     private static final ThreadLocal<Float> rotationPreview = new ThreadLocal<>();
     private static final ThreadLocal<Float> partialTickPreview = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> capeOnlyPreview = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> capeOverride = new ThreadLocal<>();
 
-    /** Render a player model with a temporary cape and an explicit yaw, without equipping it. */
     public static void renderCapePreview(String username, Cape cape, int posX, int posY, int scale,
                                          float yaw, float partialTicks) {
-        if (username == null || username.isEmpty() || cape == null) return;
+        renderCapePreview(username, cape, posX, posY, scale, yaw, partialTicks, false);
+    }
+
+    public static void renderCapePreview(String username, Cape cape, int posX, int posY, int scale,
+                                         float yaw, float partialTicks, boolean capeOnly) {
+        renderWithPreview(username, cape, true, posX, posY, scale, yaw, partialTicks, capeOnly);
+    }
+
+    public static void renderPlayerModel(String username, int posX, int posY, int scale,
+                                         float yaw, float partialTicks, boolean capeOnly) {
+        renderWithPreview(username, null, false, posX, posY, scale, yaw, partialTicks, capeOnly);
+    }
+
+    private static void renderWithPreview(String username, Cape cape, boolean overrideCape,
+                                          int posX, int posY, int scale, float yaw, float partialTicks,
+                                          boolean capeOnly) {
+        if (username == null || username.isEmpty()) return;
         Cape previousCape = capePreview.get();
         Float previousYaw = rotationPreview.get();
         Float previousPartialTicks = partialTickPreview.get();
+        Boolean previousCapeOnly = capeOnlyPreview.get();
+        Boolean previousOverride = capeOverride.get();
         capePreview.set(cape);
         rotationPreview.set(yaw);
         partialTickPreview.set(partialTicks);
+        capeOnlyPreview.set(capeOnly);
+        capeOverride.set(overrideCape);
         try {
             renderPlayer(username, posX, posY, scale, 0f, 0f, true);
         } finally {
-            if (previousCape == null) capePreview.remove();
-            else capePreview.set(previousCape);
-            if (previousYaw == null) rotationPreview.remove();
-            else rotationPreview.set(previousYaw);
-            if (previousPartialTicks == null) partialTickPreview.remove();
-            else partialTickPreview.set(previousPartialTicks);
+            restore(capePreview, previousCape);
+            restore(rotationPreview, previousYaw);
+            restore(partialTickPreview, previousPartialTicks);
+            restore(capeOnlyPreview, previousCapeOnly);
+            restore(capeOverride, previousOverride);
         }
     }
 
+    private static <T> void restore(ThreadLocal<T> local, T value) {
+        if (value == null) local.remove();
+        else local.set(value);
+    }
+
+    private static boolean isCapeOnly() {
+        return Boolean.TRUE.equals(capeOnlyPreview.get());
+    }
+
     private static Cape getCapeForRender(String username) {
-        Cape preview = capePreview.get();
-        return preview != null ? preview : CapeManager.getCapeForPlayer(username);
+        if (Boolean.TRUE.equals(capeOverride.get())) return capePreview.get();
+        return CapeManager.getCapeForPlayer(username);
     }
 
     //#if MC < 1.21
@@ -98,6 +128,7 @@ public class PlayerRenderer {
                     new GameProfile(UUID.nameUUIDFromBytes((username).getBytes()), username)) {
                 @Override
                 public ResourceLocation getLocationSkin() {
+                    if (isCapeOnly()) return Resources.CAPE_TRANSPARENT_SKIN;
                     if (MinecraftCompat.getLocalPlayer() != null) {
                         return MinecraftCompat.getLocalPlayer().getLocationSkin();
                     }
@@ -167,11 +198,20 @@ public class PlayerRenderer {
         //$$     player = new AbstractClientPlayerEntity(world, profile) {
         //$$         @Override
         //$$         public SkinTextures getSkinTextures() {
+        //$$             if (isCapeOnly()) {
+        //$$                 Cape only = getCapeForRender(username);
+        //$$                 return new SkinTextures(Resources.CAPE_TRANSPARENT_SKIN, null,
+        //$$                         only == null ? null : only.resourceLocation, null, SkinTextures.Model.WIDE, true);
+        //$$             }
         //$$             SkinTextures cached = MinecraftCompat.getLocalPlayer() != null
         //$$                     && username.equalsIgnoreCase(MinecraftCompat.getLocalPlayer().getGameProfile().getName())
         //$$                     ? MinecraftCompat.getLocalPlayer().getSkinTextures() : skinCache.get(username);
         //$$             if (cached == null) cached = DefaultSkinHelper.getSkinTextures(profile);
         //$$             Cape cape = getCapeForRender(username);
+        //$$             if (capeOverride.get() != null && capeOverride.get() && cape == null) {
+        //$$                 return new SkinTextures(cached.texture(), cached.textureUrl(), null,
+        //$$                         cached.elytraTexture(), cached.model(), cached.secure());
+        //$$             }
         //$$             if (cape == null || cape.resourceLocation == null) return cached;
         //$$             if (cape.resourceLocation.equals(cached.capeTexture())) return cached;
         //$$             return new SkinTextures(cached.texture(), cached.textureUrl(), cape.resourceLocation, cached.elytraTexture(), cached.model(), cached.secure());

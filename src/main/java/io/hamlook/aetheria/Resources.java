@@ -22,6 +22,16 @@ public final class Resources {
     public static final ResourceLocation DELETE = TextCompat.createResourceLocation("aetheria:core/delete.png");
     public static final ResourceLocation RESET = TextCompat.createResourceLocation("aetheria:core/reset.png");
     public static final ResourceLocation SEARCH_ICON = TextCompat.createResourceLocation("aetheria:search.png");
+    public static final ResourceLocation THEME_SHADOW = TextCompat.createResourceLocation("aetheria:dynamic/theme_shadow");
+    public static final ResourceLocation CAPE_TRANSPARENT_SKIN = TextCompat.createResourceLocation("aetheria:dynamic/cape_transparent_skin");
+
+    public static ResourceLocation themeRounded(int radius) {
+        return TextCompat.createResourceLocation("aetheria:dynamic/theme_rounded_" + radius);
+    }
+
+    public static ResourceLocation themeRing(int radius) {
+        return TextCompat.createResourceLocation("aetheria:dynamic/theme_ring_" + radius);
+    }
     public static final ResourceLocation slider_off_cap = TextCompat.createResourceLocation("aetheria:core/slider/slider_off_cap.png");
     public static final ResourceLocation slider_off_notch = TextCompat.createResourceLocation("aetheria:core/slider/slider_off_notch.png");
     public static final ResourceLocation slider_off_segment = TextCompat.createResourceLocation("aetheria:core/slider/slider_off_segment.png");

@@ -8,12 +8,6 @@ import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 import io.hamlook.aetheria.utils.compat.DrawContextUtils;
-import io.hamlook.aetheria.utils.compat.GlStateManagerCompat;
-import io.hamlook.aetheria.utils.compat.MinecraftCompat;
-import io.hamlook.aetheria.utils.compat.TessellatorCompat;
-import io.hamlook.aetheria.utils.compat.VertexBuilder;
-import net.minecraft.util.ResourceLocation;
-import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 
@@ -107,7 +101,18 @@ public class NineSliceUtils {
         GlStateManagerCompat.color(1f, 1f, 1f, 1f);
         GlStateManagerCompat.disableBlend();
         //#else
-        //$$ drawNineRegions(texture, x, y, w, h, cornerSize, texSize);
+        //$$ DrawContextUtils.flushIfPresent();
+        //$$ GlStateManagerCompat.enableBlend();
+        //$$ GlStateManagerCompat.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        //$$ GlStateManagerCompat.color(
+        //$$         tint.getRed() / 255f, tint.getGreen() / 255f,
+        //$$         tint.getBlue() / 255f, tint.getAlpha() / 255f);
+        //$$ try {
+        //$$     drawNineRegions(texture, x, y, w, h, cornerSize, texSize);
+        //$$ } finally {
+        //$$     GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+        //$$     GlStateManagerCompat.disableBlend();
+        //$$ }
         //#endif
     }
 
@@ -155,9 +160,16 @@ public class NineSliceUtils {
         GlStateManagerCompat.color(1f, 1f, 1f, 1f);
         GlStateManagerCompat.disableBlend();
         //#else
+        //$$ DrawContextUtils.flushIfPresent();
+        //$$ GlStateManagerCompat.enableBlend();
+        //$$ GlStateManagerCompat.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         //$$ GlStateManagerCompat.color(red, green, blue, alpha);
-        //$$ drawHorizontalThreeSliceModern(texture, x, y, width, height, sourceCap, destinationCap, textureWidth, textureHeight);
-        //$$ GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+        //$$ try {
+        //$$     drawHorizontalThreeSliceModern(texture, x, y, width, height, sourceCap, destinationCap, textureWidth, textureHeight);
+        //$$ } finally {
+        //$$     GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+        //$$     GlStateManagerCompat.disableBlend();
+        //$$ }
         //#endif
     }
 
@@ -241,10 +253,17 @@ public class NineSliceUtils {
         GlStateManagerCompat.color(1.0f, 1.0f, 1.0f, 1.0f);
         GlStateManagerCompat.disableBlend();
         //#else
+        //$$ DrawContextUtils.flushIfPresent();
         //$$ float tint = hovered ? 0.7f : 1.0f;
+        //$$ GlStateManagerCompat.enableBlend();
+        //$$ GlStateManagerCompat.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         //$$ GlStateManagerCompat.color(tint, tint, tint, tint);
-        //$$ drawNineRegions(texture, x, y, w, h, cornerSize, texSize);
-        //$$ GlStateManagerCompat.color(1.0f, 1.0f, 1.0f, 1.0f);
+        //$$ try {
+        //$$     drawNineRegions(texture, x, y, w, h, cornerSize, texSize);
+        //$$ } finally {
+        //$$     GlStateManagerCompat.color(1.0f, 1.0f, 1.0f, 1.0f);
+        //$$     GlStateManagerCompat.disableBlend();
+        //$$ }
         //#endif
     }
 

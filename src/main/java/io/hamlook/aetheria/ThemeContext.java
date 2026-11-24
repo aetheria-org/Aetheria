@@ -1,14 +1,20 @@
 package io.hamlook.aetheria;
 
 import io.hamlook.aetheria.core.moulconfig.editors.ChromaColour;
+
 import io.hamlook.aetheria.utils.compat.DrawContextUtils;
 import io.hamlook.aetheria.utils.compat.GlStateManagerCompat;
 import io.hamlook.aetheria.utils.compat.TextureCompat;
 import io.hamlook.aetheria.utils.LerpUtils;
+import io.hamlook.aetheria.utils.render.NineSliceUtils;
 import io.hamlook.aetheria.utils.render.RectBatch;
+import io.hamlook.aetheria.utils.render.RenderUtils;
 import io.hamlook.aetheria.utils.render.TextRenderUtils;
+import io.hamlook.aetheria.utils.render.ThemeTextures;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.util.ResourceLocation;
+
+import java.awt.Color;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -38,6 +44,11 @@ public final class ThemeContext {
     public static final int SURFACE_PANEL = 0xFF1C1C1C;
     public static final int SURFACE_ROW = 0xFF262626;
     public static final int SURFACE_ROW_HOVER = 0xFF303030;
+    public static final int SURFACE_LIFT = 0xFF1B2126;
+    public static final int SURFACE_DEEP = 0xFF11161B;
+    public static final int SURFACE_DIVIDER = 0x10FFFFFF;
+    public static final int POP_MS = 180;
+    private static final float POP_FADE_PART = 0.45f;
     public static final int CORNER_RADIUS = 3;
 
     public static final int PAD = 8;
@@ -136,9 +147,16 @@ public final class ThemeContext {
         }
     }
 
-    private static int cornerCut(int r, int d) {
+    public static int cornerCut(int r, int d) {
         if (d >= r) return 0;
         return (int) Math.round(r - Math.sqrt(Math.max(0.0, (double) r * r - (double) (r - d - 1) * (r - d - 1))));
+    }
+
+    public static void outline(int x, int y, int w, int h, int thickness, int color) {
+        rect(x, y, w, thickness, color);
+        rect(x, y + h - thickness, w, thickness, color);
+        rect(x, y + thickness, thickness, h - 2 * thickness, color);
+        rect(x + w - thickness, y + thickness, thickness, h - 2 * thickness, color);
     }
 
     public static void border(int x, int y, int w, int h, int color) {
@@ -267,6 +285,132 @@ public final class ThemeContext {
         });
     }
 
+    public static void fillGradientV(int x, int y, int w, int h, int top, int bottom) {
+        if (w <= 0 || h <= 0) return;
+        //#if MC < 1.21
+        //#else
+        //$$ DrawContextUtils.flushIfPresent();
+        //#endif
+        RenderUtils.drawGradientRect(0, x, y, x + w, y + h, top, bottom);
+    }
+
+    public static void roundedGradientV(int x, int y, int w, int h, int r, int top, int bottom) {
+        if (w <= 0 || h <= 0) return;
+        int radius = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        if (radius == 0) {
+            fillGradientV(x, y, w, h, top, bottom);
+            return;
+        }
+        fillGradientV(x, y + radius, w, h - 2 * radius,
+                mixArgb(top, bottom, radius / (float) h),
+                mixArgb(top, bottom, (h - radius) / (float) h));
+        batch(() -> {
+            for (int i = 0; i < radius; i++) {
+                int cut = cornerCut(radius, i);
+                rect(x + cut, y + i, w - 2 * cut, 1, mixArgb(top, bottom, (i + 0.5f) / h));
+                rect(x + cut, y + h - 1 - i, w - 2 * cut, 1, mixArgb(top, bottom, (h - 1 - i + 0.5f) / h));
+            }
+        });
+    }
+
+    public static void fadeRule(int centerX, int y, int width, int color) {
+        int segments = Math.max(1, width / 4);
+        int startX = centerX - width / 2;
+        batch(() -> {
+            for (int i = 0; i < segments; i++) {
+                float u = (i + 0.5f) / segments;
+                rect(startX + i * 4, y, 4, 1, withAlpha(color, (float) Math.sin(Math.PI * u)));
+            }
+        });
+    }
+
+    public static void shimmer(int x, int y, int w, int h, int color) {
+        float phase = (System.currentTimeMillis() % 1400) / 1400f;
+        float bandW = w * 0.5f;
+        float bandX = x - bandW + phase * (w + bandW);
+        batch(() -> {
+            for (int k = 0; k < 12; k++) {
+                float u = (k + 0.5f) / 12;
+                float a = 0.10f * (float) Math.sin(Math.PI * u);
+                rect(Math.round(bandX + k * bandW / 12), y, (int) Math.ceil(bandW / 12) + 1, h, withAlpha(color, a));
+            }
+        });
+    }
+
+    public static void pill(FontRenderer fr, String label, int x, int y, int fill, int textColor) {
+        int w = width(fr, label) + 10;
+        smoothRounded(x, y, w, 12, 3, fill);
+        textCenter(fr, label, x + w / 2, y + 2, textColor);
+    }
+
+    public static void segmented(FontRenderer fr, HitList hits, int x, int y, int w, int h,
+                                 String first, String second, int selected, float slide,
+                                 Runnable firstAction, Runnable secondAction) {
+        int half = w / 2;
+        smoothRounded(x, y, w, h, 5, INSET);
+        smoothRounded(x + 2 + (int) (slide * half), y + 2, half - 4, h - 4, 4, ACCENT);
+        int textY = y + (h - 8) / 2;
+        textCenter(fr, fit(fr, first, half - 10), x + half / 2, textY, selected == 0 ? ACCENT_ON : MUTED);
+        textCenter(fr, fit(fr, second, half - 10), x + half + half / 2, textY, selected == 1 ? ACCENT_ON : MUTED);
+        hits.add(x, y, half, h, null, firstAction);
+        hits.add(x + half, y, w - half, h, null, secondAction);
+    }
+
+    public static void accentButton(FontRenderer fr, HitList hits, String label, int x, int y, int w, int h,
+                                    Runnable action) {
+        boolean hover = hits.hover(x, y, w, h);
+        smoothRounded(x, y, w, h, 5, hover ? ACCENT_HOVER : ACCENT);
+        textCenter(fr, fit(fr, label, w - 8), x + w / 2, y + (h - 8) / 2, ACCENT_ON);
+        hits.add(x, y, w, h, null, action);
+    }
+
+    public static void outlineButton(FontRenderer fr, HitList hits, String label, int x, int y, int w, int h,
+                                     int color, Runnable action) {
+        boolean hover = hits.hover(x, y, w, h);
+        smoothRing(x, y, w, h, 5, hover ? mixArgb(color, TEXT, 0.18f) : color);
+        textCenter(fr, fit(fr, label, w - 8), x + w / 2, y + (h - 8) / 2, hover ? TEXT : color);
+        hits.add(x, y, w, h, null, action);
+    }
+
+    public static void ghostButton(FontRenderer fr, HitList hits, String label, int x, int y, int w, int h,
+                                   int textColor, Runnable action) {
+        boolean hover = hits.hover(x, y, w, h);
+        smoothRounded(x, y, w, h, 5, withAlpha(TEXT, hover ? 0.14f : 0.08f));
+        textCenter(fr, fit(fr, label, w - 8), x + w / 2, y + (h - 8) / 2, textColor);
+        hits.add(x, y, w, h, null, action);
+    }
+
+    public static void textScaled(FontRenderer fr, String s, float x, float y, float scale, int color) {
+        GlStateManagerCompat.pushMatrix();
+        try {
+            GlStateManagerCompat.translate(x, y, 0.0);
+            GlStateManagerCompat.scale(scale, scale, 1f);
+            text(fr, s, 0, 0, color);
+        } finally {
+            GlStateManagerCompat.popMatrix();
+        }
+    }
+
+    public static void smoothRounded(int x, int y, int w, int h, int r, int color) {
+        if (w <= 0 || h <= 0) return;
+        NineSliceUtils.draw(ThemeTextures.panel(r), x, y, w, h, r, 64, new Color(color, true));
+    }
+
+    public static void smoothRing(int x, int y, int w, int h, int r, int color) {
+        if (w <= 0 || h <= 0) return;
+        NineSliceUtils.draw(ThemeTextures.ring(r), x, y, w, h, r, 64, new Color(color, true));
+    }
+
+    public static void softShadow(int centerX, int centerY, int w, int h) {
+        TextureCompat.drawBoundTextured(ThemeTextures.shadow(),
+                centerX - w / 2f, centerY - h / 2f, w, h, 0f, 0f, 1f, 1f);
+    }
+
+    public static void scrollbar(int x, int y, int h, int thumbY, int thumbH) {
+        rect(x, y, 3, h, withAlpha(TEXT, 0.08f));
+        rounded(x, thumbY, 3, thumbH, 1, ACCENT);
+    }
+
     public static void divider(int x, int y, int w) {
         rect(x, y, w, 1, LINE);
     }
@@ -282,6 +426,20 @@ public final class ThemeContext {
     public static int withAlpha(int argb, float alpha) {
         int a = (int) (((argb >>> 24) & 0xff) * LerpUtils.clampZeroOne(alpha));
         return (a << 24) | (argb & 0x00FFFFFF);
+    }
+
+    public static float popAlpha(float progress) {
+        return LerpUtils.clampZeroOne(progress / POP_FADE_PART);
+    }
+
+    public static float popScale(float progress, float minScale) {
+        float t = LerpUtils.clampZeroOne((progress - POP_FADE_PART) / (1f - POP_FADE_PART));
+        return minScale + (1f - minScale) * t * (2f - t);
+    }
+
+    public static float popOffset(float progress, float distance) {
+        float t = LerpUtils.clampZeroOne((progress - POP_FADE_PART) / 0.25f);
+        return distance * (1f - t * (2f - t));
     }
 
     public static int mixArgb(int from, int to, float t) {
@@ -328,11 +486,8 @@ public final class ThemeContext {
     }
 
     public static void buttonDisabled(FontRenderer fr, String label, int x, int y, int w, int h) {
-        batch(() -> {
-            rounded(x, y, w, h, CORNER_RADIUS, INSET);
-            bevel(x, y, w, h, CORNER_RADIUS, mixArgb(INSET, TEXT, 0.06f), mixArgb(INSET, EDGE, 0.45f));
-        });
-        textCenter(fr, label, x + w / 2, y + (h - 8) / 2, MUTED);
+        smoothRounded(x, y, w, h, CORNER_RADIUS, INSET);
+        textCenter(fr, fit(fr, label, w - 8), x + w / 2, y + (h - 8) / 2, MUTED);
     }
 
     public static void texturedButton(FontRenderer fr, String label, int x, int y, int maxTextWidth) {

@@ -70,6 +70,7 @@ abstract class AetheriaBaseScreen : GuiScreen() {
     protected open fun onMouseClicked(mouseX: Int, mouseY: Int, mouseButton: Int) {}
 
     final override fun keyTyped(typedChar: Char, keyCode: Int) {
+        if (onBeforeVanillaKeys(typedChar, keyCode, 0)) return
         super.keyTyped(typedChar, keyCode)
         try {
             onKeyTyped(typedChar, keyCode)

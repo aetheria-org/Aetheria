@@ -22,4 +22,7 @@ public class CapesConfig {
     @ConfigOption(name = "Reload Interval", desc = "Change how many minutes it takes before reloading all capes, must Reload Capes to take it into effect. [ HIGHLY AFFECTS PERFORMANCE, KEEP HIGHER FOR SMOOTHER GAMEPLAY ]")
     @ConfigEditorSliderAnnotation(minValue = 5, maxValue = 60, minStep = 1)
     public int reloadInterval = 15;
+
+    @Expose
+    public int capePreviewMode = 1;
 }

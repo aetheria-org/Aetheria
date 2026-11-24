@@ -5,11 +5,13 @@ import net.minecraft.client.gui.FontRenderer
 import net.minecraft.client.gui.GuiScreen
 import net.minecraft.item.ItemStack
 import org.lwjgl.opengl.GL11
+import java.util.ArrayDeque
 
 class DrawContext {
 
     private val _matrices = MatrixStack()
     val matrices: MatrixStack get() = _matrices
+    private val scissorStack = ArrayDeque<IntArray>()
 
     fun drawText(
         fr: FontRenderer,
@@ -38,14 +40,29 @@ class DrawContext {
     }
 
     fun enableScissor(x: Int, y: Int, width: Int, height: Int) {
-        GL11.glEnable(GL11.GL_SCISSOR_TEST)
-        val factor = GuiScreenUtils.getScaleFactor()
-        val displayHeight = GuiScreenUtils.getDisplayHeight()
-        GL11.glScissor(x * factor, displayHeight - (y + height) * factor, width * factor, height * factor)
+        val parent = scissorStack.peekLast()
+        val x0 = if (parent == null) x else maxOf(x, parent[0])
+        val y0 = if (parent == null) y else maxOf(y, parent[1])
+        val x1 = if (parent == null) x + width else minOf(x + width, parent[0] + parent[2])
+        val y1 = if (parent == null) y + height else minOf(y + height, parent[1] + parent[3])
+        scissorStack.addLast(intArrayOf(x0, y0, maxOf(0, x1 - x0), maxOf(0, y1 - y0)))
+        applyScissor()
     }
 
     fun disableScissor() {
-        GL11.glDisable(GL11.GL_SCISSOR_TEST)
+        if (scissorStack.isEmpty()) return
+        scissorStack.removeLast()
+        if (scissorStack.isEmpty()) GL11.glDisable(GL11.GL_SCISSOR_TEST)
+        else applyScissor()
+    }
+
+    private fun applyScissor() {
+        val rect = scissorStack.peekLast() ?: return
+        GL11.glEnable(GL11.GL_SCISSOR_TEST)
+        val factor = GuiScreenUtils.getScaleFactor()
+        val displayHeight = GuiScreenUtils.getDisplayHeight()
+        GL11.glScissor(rect[0] * factor, displayHeight - (rect[1] + rect[3]) * factor,
+                rect[2] * factor, rect[3] * factor)
     }
 }
 //#else
