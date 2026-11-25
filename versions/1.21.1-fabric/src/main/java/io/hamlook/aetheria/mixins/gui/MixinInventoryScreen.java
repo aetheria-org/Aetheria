@@ -2,6 +2,7 @@ package io.hamlook.aetheria.mixins.gui;
 
 import io.hamlook.aetheria.events.GuiContainerRenderBeforeTooltipEvent;
 import io.hamlook.aetheria.utils.hooks.GuiChestHook;
+import io.hamlook.aetheria.utils.hooks.OffhandHook;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
@@ -30,5 +31,11 @@ public abstract class MixinInventoryScreen {
     @Inject(method = "drawForeground(Lnet/minecraft/client/gui/DrawContext;II)V", at = @At("TAIL"))
     private void athr$afterDrawForeground(DrawContext context, int mouseX, int mouseY, CallbackInfo ci) {
         new GuiContainerRenderBeforeTooltipEvent(context, (HandledScreen) (Object) this, mouseX, mouseY, true).post();
+    }
+
+    @Inject(method = "drawBackground(Lnet/minecraft/client/gui/DrawContext;FII)V", at = @At("RETURN"))
+    private void athr$coverOffhandSlot(DrawContext context, float delta, int mouseX, int mouseY, CallbackInfo ci) {
+        if (!OffhandHook.shouldHideInGui()) return;
+        context.drawTexture(HandledScreen.BACKGROUND_TEXTURE, 77, 62, 77, 40, 16, 16);
     }
 }

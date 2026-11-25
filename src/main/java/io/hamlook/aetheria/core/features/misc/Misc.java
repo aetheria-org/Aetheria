@@ -128,6 +128,13 @@ public class Misc {
     @Category(name = "Bug Fixes", desc = "Fixes for vanilla bugs that cancel the current item action")
     public BugFixesConfig bugFixes = new BugFixesConfig();
 
+    //#if MC >= 1.21
+    //$$ @Expose
+    //$$ @ConfigOption(name = "Disable Offhand In SkyBlock", desc = "Hides the offhand slot in inventories and the held offhand item on SkyBlock")
+    //$$ @ConfigEditorBoolean
+    //$$ public boolean disableOffhandInSkyblock = true;
+    //#endif
+
 //    @Expose
 //    @Category(name = "Party Member Outline", desc = "Highlight your party members with a colored outline while they're visible on screen (not through walls)")
     public PartyMemberOutlineConfig partyMemberOutline = new PartyMemberOutlineConfig();
