@@ -20,6 +20,11 @@ public class StorageParser {
     public static final Pattern BACKPACK_N_N = Pattern.compile("(.+) Backpack (\\d+)/(\\d+)");
     public static final Pattern ECHEST_PAGE_N = Pattern.compile("Ender Chest \\(Page (\\d+)\\)");
 
+    public static final int ECHEST_FIRST_SLOT = 9;
+    public static final int ECHEST_LAST_SLOT = 17;
+    public static final int BACKPACK_FIRST_SLOT = 27;
+    public static final int BACKPACK_LAST_SLOT = 44;
+
     public static final class StorageTarget {
         public final String id;
         public final Type type;
@@ -62,6 +67,24 @@ public class StorageParser {
         return null;
     }
 
+    public static int echestPage(int slotIndex) {
+        return slotIndex >= ECHEST_FIRST_SLOT && slotIndex <= ECHEST_LAST_SLOT ? slotIndex - ECHEST_FIRST_SLOT + 1 : 0;
+    }
+
+    public static int backpackPage(int slotIndex) {
+        return slotIndex >= BACKPACK_FIRST_SLOT && slotIndex <= BACKPACK_LAST_SLOT ? slotIndex - BACKPACK_FIRST_SLOT + 1 : 0;
+    }
+
+    public static final String LOCKED_MARKER = "Locked";
+
+    public static String echestTitle(ItemStack stack) {
+        return ColorUtils.stripColor(TextCompat.getUnformattedText(stack.getDisplayName()));
+    }
+
+    public static boolean isLockedEchest(String title) {
+        return title.contains(LOCKED_MARKER);
+    }
+
     public static LinkedHashMap<String, SContainer> parseOverlay(Map<Integer, ItemStack> items, LinkedHashMap<String, SContainer> loadedContainers) {
         LinkedHashMap<String, SContainer> detectedContainers = new LinkedHashMap<>();
 
@@ -72,26 +95,26 @@ public class StorageParser {
     }
 
     private static void parseEchestSlots(Map<Integer, ItemStack> items, LinkedHashMap<String, SContainer> loadedContainers, LinkedHashMap<String, SContainer> detectedContainers) {
-        for (int j = 0; j < 9; j++) {
-            ItemStack stack = items.get(9 + j);
+        for (int slot = ECHEST_FIRST_SLOT; slot <= ECHEST_LAST_SLOT; slot++) {
+            ItemStack stack = items.get(slot);
             if (stack == null) continue;
 
-            String title = ColorUtils.stripColor(TextCompat.getUnformattedText(stack.getDisplayName()));
+            String title = echestTitle(stack);
             if (!title.contains("Ender") || !(Block.getBlockFromItem(stack.getItem()) instanceof BlockStainedGlassPane)) {
                 continue;
             }
 
-            int page = j + 1;
+            int page = echestPage(slot);
             String id = Type.ECHEST.prefix + "-" + page;
-            boolean locked = title.contains("Locked");
+            boolean locked = isLockedEchest(title);
             SContainer container = getOrCreateContainer(loadedContainers, id, page, Type.ECHEST, locked, 0, 0);
             detectedContainers.put(id, container);
         }
     }
 
     private static void parseBackpackSlots(Map<Integer, ItemStack> items, LinkedHashMap<String, SContainer> loadedContainers, LinkedHashMap<String, SContainer> detectedContainers) {
-        for (int j = 0; j < 18; j++) {
-            ItemStack stack = items.get(27 + j);
+        for (int slot = BACKPACK_FIRST_SLOT; slot <= BACKPACK_LAST_SLOT; slot++) {
+            ItemStack stack = items.get(slot);
             if (stack == null) continue;
 
             // Skip empty backpack placeholder slots (stained glass pane named "§cEmpty Backpack Slot N")
@@ -100,7 +123,7 @@ public class StorageParser {
                 if (rawName.startsWith("Empty Backpack Slot")) continue;
             }
 
-            int page = j + 1;
+            int page = backpackPage(slot);
             String id = Type.BAG.prefix + "-" + page;
             int renderH = extractBackpackRenderHeight(stack);
             int slotCount = renderH > 0 ? StorageUtils.getSlotCountFromRenderHeight(renderH) : 0;

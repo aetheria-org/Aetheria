@@ -58,7 +58,7 @@ public class StorageManager {
         activeContainerId = containerId;
 
         // Only auto-scroll if enabled in config and switch was NOT initiated from overlay
-        if (ATHRConfig.feature.storage.autoScrollToActive && renderer != null && containerId != null && !switchInitiatedFromOverlay) {
+        if (ATHRConfig.feature.storage.overlay.autoScrollToActive && renderer != null && containerId != null && !switchInitiatedFromOverlay) {
             renderer.requestScrollToActive();
         }
 

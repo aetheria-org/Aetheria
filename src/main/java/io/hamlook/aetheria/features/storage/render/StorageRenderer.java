@@ -39,11 +39,11 @@ public class StorageRenderer {
     private static final int TITLE_HEIGHT = 18;
 
     private ResourceLocation getContainerBg() {
-        return Resources.storageBackground(ATHRConfig.feature.storage.overlayStyle);
+        return Resources.storageBackground(ATHRConfig.feature.storage.overlay.overlayStyle);
     }
 
     private ResourceLocation getSlotTexture() {
-        return Resources.storageSlot(ATHRConfig.feature.storage.overlayStyle);
+        return Resources.storageSlot(ATHRConfig.feature.storage.overlay.overlayStyle);
     }
 
     private final LinkedHashMap<String, SContainer> containers;
@@ -86,7 +86,7 @@ public class StorageRenderer {
 
     public StorageRenderer(LinkedHashMap<String, SContainer> containers) {
         this.containers = containers;
-        this.scrollSpeed = ATHRConfig.feature.storage.scrollSpeed;
+        this.scrollSpeed = ATHRConfig.feature.storage.overlay.scrollSpeed;
         this.containersDirty = true;
         initLayout();
         initSearchBar();
@@ -360,7 +360,7 @@ public class StorageRenderer {
         DrawContextUtils.enableScissor(boxX + inset, scissorScreenTop, boxW - inset * 2, scissorScreenBottom - scissorScreenTop);
 
         String activeId = StorageManager.getActiveContainerId();
-        boolean dimMode = ATHRConfig.feature.storage.activeContainerStyle == 0 && activeId != null;
+        boolean dimMode = ATHRConfig.feature.storage.overlay.activeContainerStyle == 0 && activeId != null;
 
         // Pre-compute layouts and row Y offsets for this frame
         computeCachedLayouts();
