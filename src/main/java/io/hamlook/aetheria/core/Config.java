@@ -11,6 +11,7 @@ import io.hamlook.aetheria.core.features.diana.Diana;
 import io.hamlook.aetheria.core.features.dungeons.Dungeons;
 import io.hamlook.aetheria.core.features.farming.Farming;
 import io.hamlook.aetheria.core.features.fishing.Fishing;
+import io.hamlook.aetheria.core.features.hoppity.HoppityConfig;
 import io.hamlook.aetheria.core.features.mining.Mining;
 import io.hamlook.aetheria.core.features.misc.Misc;
 import io.hamlook.aetheria.core.features.network.NetworkConfig;
@@ -48,6 +49,10 @@ public class Config {
     @Expose
     @Category(name = "Misc", desc = "Misc features")
     public final Misc misc = new Misc();
+
+    @Expose
+    @Category(name = "Hoppity", desc = "Hoppity egg alerts, waypoints and highlights")
+    public final HoppityConfig hoppity = new HoppityConfig();
 
     @Expose
     @Category(name = "Storage", desc = "Storage Overlay features")

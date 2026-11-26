@@ -92,11 +92,6 @@ public class Misc {
     public boolean signCalculator = true;
 
     @Expose
-    @ConfigOption(name = "Hoppity Highlight", desc = "Highlights new rabbit items in Hoppity's egg menu")
-    @ConfigEditorBoolean
-    public boolean hoppityHighlight = true;
-
-    @Expose
     @Category(name = "DVD", desc = "Bouncing DVD logo screensaver overlay")
     public DvdConfig dvd = new DvdConfig();
 

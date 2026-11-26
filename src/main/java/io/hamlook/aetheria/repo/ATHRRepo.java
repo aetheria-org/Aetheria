@@ -1,6 +1,7 @@
 package io.hamlook.aetheria.repo;
 
 import io.hamlook.aetheria.core.ATHRConfig;
+import io.hamlook.aetheria.features.hoppity.data.HoppityData;
 
 import java.io.File;
 
@@ -22,6 +23,7 @@ public class ATHRRepo {
     public static final String KEY_EMOJI_DATA = "emojidata";
     public static final String KEY_CAPES = "capes";
     public static final String KEY_ITEMDATA = "itemdata";
+    public static final String KEY_HOPPITY = "hoppity";
     public static final String BASE = "https://raw.githubusercontent.com/aetheria-org/Aetheria-REPO/main/";
 
     private ATHRRepo() {
@@ -46,6 +48,8 @@ public class ATHRRepo {
         RepoHandler.registerEtagFetch(KEY_ITEMDATA, BASE + "itemData/itemData.json",
                 new File(ATHRConfig.configDirectory, "itemData.json"),
                 new File(ATHRConfig.configDirectory, "itemData_version.txt"));
+        RepoHandler.registerEtagFetch(KEY_HOPPITY, BASE + "data/hoppity.json");
         RepoHandler.warmupAll();
+        HoppityData.init();
     }
 }

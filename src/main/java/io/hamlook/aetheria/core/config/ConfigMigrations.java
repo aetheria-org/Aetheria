@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import io.hamlook.aetheria.Aetheria;
 import io.hamlook.aetheria.core.config.migrations.ChatSubcategories;
 import io.hamlook.aetheria.core.config.migrations.EnchantParserNested;
+import io.hamlook.aetheria.core.config.migrations.HoppityCategory;
 import io.hamlook.aetheria.core.config.migrations.ItemAnimationsCategory;
 import io.hamlook.aetheria.core.config.migrations.StorageMigration;
 
@@ -21,7 +22,8 @@ public final class ConfigMigrations {
             new EnchantParserNested(),      // v1
             new ChatSubcategories(),        // v2
             new ItemAnimationsCategory(),   // v3
-            new StorageMigration()
+            new StorageMigration(),         // v4
+            new HoppityCategory()           // v5
     ));
 
     public static final int CURRENT = STEPS.size();
