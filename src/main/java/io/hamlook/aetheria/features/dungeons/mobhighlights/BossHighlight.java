@@ -36,7 +36,11 @@ public class BossHighlight {
         if (event.phase != TickPhase.END) return;
         if (ATHRConfig.feature == null) return;
 
-        BossHighlightConfig cfg = ATHRConfig.feature.dungeons.bossHighlight;
+        BossHighlightConfig cfg = ATHRConfig.feature.dungeons.mobHighlights.bossHighlight;
+        if (!cfg.enabled) {
+            bossMobs = new HashMap<>();
+            return;
+        }
         boolean anyEnabled = cfg.bonzoHighlight != 2 || cfg.scarfHighlight != 2
                 || cfg.scarfMinionHighlight != 2 || cfg.professorHighlight != 2;
         if (!anyEnabled) return;
@@ -125,18 +129,18 @@ public class BossHighlight {
     }
 
     private int highlightModeFor(BossType type) {
-        if (ATHRConfig.feature == null) return 2;
+        if (ATHRConfig.feature == null || !ATHRConfig.feature.dungeons.mobHighlights.bossHighlight.enabled) return 2;
         switch (type) {
             case BONZO:
-                return ATHRConfig.feature.dungeons.bossHighlight.bonzoHighlight;
+                return ATHRConfig.feature.dungeons.mobHighlights.bossHighlight.bonzoHighlight;
             case SCARF:
-                return ATHRConfig.feature.dungeons.bossHighlight.scarfHighlight;
+                return ATHRConfig.feature.dungeons.mobHighlights.bossHighlight.scarfHighlight;
             case SCARF_MINION:
-                return ATHRConfig.feature.dungeons.bossHighlight.scarfMinionHighlight;
+                return ATHRConfig.feature.dungeons.mobHighlights.bossHighlight.scarfMinionHighlight;
             case PROFESSOR:
-                return ATHRConfig.feature.dungeons.bossHighlight.professorHighlight;
+                return ATHRConfig.feature.dungeons.mobHighlights.bossHighlight.professorHighlight;
             case PROFESSOR_GUARDIAN:
-                return ATHRConfig.feature.dungeons.bossHighlight.professorHighlight;
+                return ATHRConfig.feature.dungeons.mobHighlights.bossHighlight.professorHighlight;
             default:
                 return 2;
         }
@@ -146,17 +150,17 @@ public class BossHighlight {
         String raw;
         switch (type) {
             case BONZO:
-                raw = ATHRConfig.feature.dungeons.bossHighlight.bonzoColor;
+                raw = ATHRConfig.feature.dungeons.mobHighlights.bossHighlight.bonzoColor;
                 break;
             case SCARF:
-                raw = ATHRConfig.feature.dungeons.bossHighlight.scarfColor;
+                raw = ATHRConfig.feature.dungeons.mobHighlights.bossHighlight.scarfColor;
                 break;
             case SCARF_MINION:
-                raw = ATHRConfig.feature.dungeons.bossHighlight.scarfMinionColor;
+                raw = ATHRConfig.feature.dungeons.mobHighlights.bossHighlight.scarfMinionColor;
                 break;
             case PROFESSOR:
             case PROFESSOR_GUARDIAN:
-                raw = ATHRConfig.feature.dungeons.bossHighlight.professorColor;
+                raw = ATHRConfig.feature.dungeons.mobHighlights.bossHighlight.professorColor;
                 break;
             default:
                 raw = "200:255:255:255:255";

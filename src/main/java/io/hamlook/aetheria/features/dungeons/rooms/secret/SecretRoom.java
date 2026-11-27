@@ -10,6 +10,7 @@ public final class SecretRoom {
     private final int expectedSecrets;
 
     private volatile boolean allSecretsCleared;
+    private volatile boolean cleared;
 
     private volatile int minX;
     private volatile int minZ;
@@ -96,5 +97,13 @@ public final class SecretRoom {
 
     public void setAllSecretsCleared(boolean allSecretsCleared) {
         this.allSecretsCleared = allSecretsCleared;
+    }
+
+    public boolean cleared() {
+        return cleared;
+    }
+
+    public void setCleared(boolean cleared) {
+        this.cleared = cleared;
     }
 }

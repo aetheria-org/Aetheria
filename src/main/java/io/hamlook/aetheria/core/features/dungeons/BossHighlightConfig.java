@@ -1,11 +1,17 @@
 package io.hamlook.aetheria.core.features.dungeons;
 
 import com.google.gson.annotations.Expose;
+import io.hamlook.aetheria.core.moulconfig.gui.config.ConfigAnnotations.ConfigEditorBoolean;
 import io.hamlook.aetheria.core.moulconfig.gui.config.ConfigAnnotations.ConfigEditorColour;
 import io.hamlook.aetheria.core.moulconfig.gui.config.ConfigAnnotations.ConfigEditorDropdown;
 import io.hamlook.aetheria.core.moulconfig.gui.config.ConfigAnnotations.ConfigOption;
 
 public class BossHighlightConfig {
+
+    @Expose
+    @ConfigOption(name = "Enabled", desc = "Enable all boss highlights")
+    @ConfigEditorBoolean
+    public boolean enabled = true;
 
     @Expose
     @ConfigOption(name = "Bonzo Highlight", desc = "Highlight Bonzo (Floor 1 boss). Box = bounding box, Outline = body glow, Off = disabled")

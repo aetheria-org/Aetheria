@@ -145,6 +145,11 @@ public class DungeonRoomDetector {
         return new BlockPos((int) x, relative.getY(), (int) z);
     }
 
+    private static boolean isMinibossRoom(JsonObject roomJson) {
+        JsonElement flag = roomJson.get("isMiniboss");
+        return flag != null && flag.isJsonPrimitive() && flag.getAsBoolean();
+    }
+
     // Store a visited room in the static cache. Called after the room has been identified
     private static void addVisitedRoom(JsonObject roomJson) {
         if (roomJson == null) return;
@@ -157,7 +162,7 @@ public class DungeonRoomDetector {
         BlockPos center = new BlockPos((roomMinX + roomMaxX) / 2, roomFloorY, (roomMinZ + roomMaxZ) / 2);
         int width = Math.abs(roomMaxX - roomMinX) + 1;
         int height = Math.abs(roomMaxZ - roomMinZ) + 1;
-        DungeonRoom dr = new DungeonRoom(name, alias, hash, origin, center, width, height);
+        DungeonRoom dr = new DungeonRoom(name, alias, hash, origin, center, width, height, isMinibossRoom(roomJson));
         visitedRooms.putIfAbsent(roomKey(hash, origin), dr);
     }
 
@@ -173,7 +178,7 @@ public class DungeonRoomDetector {
         BlockPos center = new BlockPos((roomMinX + roomMaxX) / 2, roomFloorY, (roomMinZ + roomMaxZ) / 2);
         int width = Math.abs(roomMaxX - roomMinX) + 1;
         int height = Math.abs(roomMaxZ - roomMinZ) + 1;
-        return new DungeonRoom(name, alias, lastRoomHash, origin, center, width, height);
+        return new DungeonRoom(name, alias, lastRoomHash, origin, center, width, height, isMinibossRoom(lastRoomJson));
     }
 
     public static String roomKey(String hash, BlockPos origin) {
@@ -282,9 +287,12 @@ public class DungeonRoomDetector {
         boolean overlayOn = ATHRConfig.feature.dungeons.dungeonRoomOverlayConfig.dungeonRoomOverlay;
         boolean sfOn = secrets != null && secrets.enabled;
         boolean dmOn = ATHRConfig.feature.dungeons.dungeonMapConfig.rooms.showVisitedRoomNames;
-        boolean needOrigin = sfOn || ATHRConfig.feature.dungeons.dungeonMapConfig.enabled;
+        boolean felOn = ATHRConfig.feature.dungeons.mobHighlights.fels.enabled
+                && ATHRConfig.feature.dungeons.mobHighlights.fels.mode != 2
+                && ATHRConfig.feature.dungeons.mobHighlights.fels.starredOnly;
+        boolean needOrigin = sfOn || felOn || ATHRConfig.feature.dungeons.dungeonMapConfig.enabled;
 
-                if (!overlayOn && !sfOn && !dmOn && !ATHRConfig.feature.dungeons.dungeonMapConfig.enabled) {
+                if (!overlayOn && !sfOn && !felOn && !dmOn && !ATHRConfig.feature.dungeons.dungeonMapConfig.enabled) {
             DungeonRoomOverlay.currentRoomName = null;
             DungeonRoomOverlay.currentRoomCategory = null;
             DungeonRoomOverlay.currentRoomNotes = null;
@@ -302,7 +310,6 @@ public class DungeonRoomDetector {
             playerRelX = Integer.MAX_VALUE;
             playerRelZ = Integer.MAX_VALUE;
         }
-        if (!sfOn && SecretTracker.current() != null) SecretTracker.clear();
         boolean inDungeon = SkyblockData.getCurrentLocation() == SkyblockData.Location.DUNGEON;
         if (!inDungeon || DungeonStats.isInBossFight()) {
             if (!runEnded) {
@@ -343,7 +350,7 @@ public class DungeonRoomDetector {
                             playerRelX = rel.getX();
                             playerRelZ = rel.getZ();
                         }
-                        if (sfOn) processSecrets();
+                        processSecrets();
                     }
                     return;
                 }
@@ -367,7 +374,7 @@ public class DungeonRoomDetector {
                         computeRoomBounds(x, top, z);
                         addVisitedRoom(lastRoomJson);
                         updateAllPlayerRooms();
-                        if (sfOn) processSecrets();
+                        processSecrets();
                         if (needOrigin && originBlock != null && originCorner != null) {
                             BlockPos rel = actualToRelative(new BlockPos(x, y, z));
                             if (rel != null) {
@@ -434,7 +441,7 @@ public class DungeonRoomDetector {
                 computeRoomBounds(x, top, z);
                 addVisitedRoom(lastRoomJson);
                 updateAllPlayerRooms();
-                if (sfOn) processSecrets();
+                processSecrets();
 
                 if (needOrigin && originBlock != null && originCorner != null) {
                     BlockPos rel = actualToRelative(new BlockPos(x, y, z));

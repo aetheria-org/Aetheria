@@ -1,7 +1,7 @@
 package io.hamlook.aetheria.features.hoppity.data;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import io.hamlook.aetheria.utils.item.ItemUtils;
+
 import java.util.Locale;
 
 public enum HoppityEggType {
@@ -20,31 +20,12 @@ public enum HoppityEggType {
         for (HoppityEggType type : values()) {
             if (texture.equals(type.texture())) return type;
         }
-        String hash = textureHash(texture);
+        String hash = ItemUtils.textureHash(texture);
         if (hash == null) return null;
         for (HoppityEggType type : values()) {
             if (hash.equals(type.texture())) return type;
         }
         return null;
-    }
-
-    private static String textureHash(String texture) {
-        try {
-            String decoded = new String(Base64.getDecoder().decode(texture), StandardCharsets.UTF_8);
-            int start = decoded.indexOf("/texture/");
-            if (start < 0) return null;
-
-            start += "/texture/".length();
-            StringBuilder hash = new StringBuilder();
-            while (start < decoded.length()) {
-                char c = decoded.charAt(start++);
-                if (c == '"' || c == '\'' || c == '\\' || c == '?' || c == ' ') break;
-                hash.append(c);
-            }
-            return hash.length() > 0 ? hash.toString() : null;
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     private HoppityData.Meal data() {

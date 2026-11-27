@@ -668,7 +668,7 @@ public static void drawBillboardText(String text, float x, float y, int color, b
     //$$     worldMatrices.push();
     //$$     try {
     //$$         worldMatrices.translate((float) -v[0], (float) -v[1], (float) -v[2]);
-    //$$         VertexConsumer vc = worldConsumers.getBuffer(xray ? AsmRenderLayers.ESP_QUADS : RenderLayer.getDebugFilledBox());
+    //$$         VertexConsumer vc = worldConsumers.getBuffer(xray ? AsmRenderLayers.ESP_FILLED : RenderLayer.getDebugFilledBox());
     //$$         for (Box box : blocks) {
     //$$             WorldRenderer.renderFilledBox(worldMatrices, vc,
     //$$                     box.minX - eps, box.minY - eps, box.minZ - eps,
@@ -677,7 +677,7 @@ public static void drawBillboardText(String text, float x, float y, int color, b
     //$$     } finally {
     //$$         worldMatrices.pop();
     //$$     }
-    //$$     if (xray) drawXrayLayer(AsmRenderLayers.ESP_QUADS);
+    //$$     if (xray) drawXrayLayer(AsmRenderLayers.ESP_FILLED);
     //$$     return true;
     //$$ }
     //#endif

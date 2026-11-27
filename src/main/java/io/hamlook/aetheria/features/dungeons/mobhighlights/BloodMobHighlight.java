@@ -41,7 +41,7 @@ public class BloodMobHighlight {
     @HandleEvent
     public void onClientTick(ASMTickEvent event) {
         if (event.phase != TickPhase.END) return;
-        if (ATHRConfig.feature == null || ATHRConfig.feature.dungeons.bloodMobHighlight == 2) {
+        if (ATHRConfig.feature == null || !ATHRConfig.feature.dungeons.mobHighlights.blood.enabled || ATHRConfig.feature.dungeons.mobHighlights.blood.highlight == 2) {
             bloodMobs = new HashSet<>();
             return;
         }
@@ -69,7 +69,7 @@ public class BloodMobHighlight {
 
     @HandleEvent(priority = HandleEvent.HIGH)
     public void onRenderEntityModel(RenderEntityModelEvent event) {
-        if (ATHRConfig.feature == null || ATHRConfig.feature.dungeons.bloodMobHighlight != 1) return;
+        if (ATHRConfig.feature == null || !ATHRConfig.feature.dungeons.mobHighlights.blood.enabled || ATHRConfig.feature.dungeons.mobHighlights.blood.highlight != 1) return;
         EntityLivingBase entity = event.getEntity();
         if (!bloodMobs.contains(entity) || isDying(entity)) return;
         EntityRenderUtils.renderOutline(event, getColor());
@@ -77,7 +77,7 @@ public class BloodMobHighlight {
 
     @HandleEvent
     public void onRenderOutline(RenderEntityOutlineEvent event) {
-        if (ATHRConfig.feature == null || ATHRConfig.feature.dungeons.bloodMobHighlight != 1) return;
+        if (ATHRConfig.feature == null || !ATHRConfig.feature.dungeons.mobHighlights.blood.enabled || ATHRConfig.feature.dungeons.mobHighlights.blood.highlight != 1) return;
         int argb = getColor().getRGB();
         for (EntityLivingBase mob : bloodMobs) {
             if (EntityCompat.isDead(mob) || isDying(mob)) continue;
@@ -87,7 +87,7 @@ public class BloodMobHighlight {
 
     @HandleEvent
     public void onRenderWorldLast(ASMRenderWorldEvent event) {
-        if (ATHRConfig.feature == null || ATHRConfig.feature.dungeons.bloodMobHighlight != 0) return;
+        if (ATHRConfig.feature == null || !ATHRConfig.feature.dungeons.mobHighlights.blood.enabled || ATHRConfig.feature.dungeons.mobHighlights.blood.highlight != 0) return;
         Map<EntityLivingBase, Color> mobs = new HashMap<>();
         Color color = getColor();
         for (EntityLivingBase mob : bloodMobs) mobs.put(mob, color);
@@ -95,7 +95,7 @@ public class BloodMobHighlight {
     }
 
     private Color getColor() {
-        return ChromaColour.specialToColor(ATHRConfig.feature.dungeons.bloodMobColor);
+        return ChromaColour.specialToColor(ATHRConfig.feature.dungeons.mobHighlights.blood.color);
     }
 
     private boolean isDying(EntityLivingBase entity) {

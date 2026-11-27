@@ -135,7 +135,15 @@ public final class SecretTracker {
 
     public static boolean updateCleared(SecretRoom room, boolean cleared) {
         if (room == null) return false;
+        room.setCleared(cleared);
         return cleared && clearedAnnounced.add(room.key());
+    }
+
+    public static SecretRoom roomAt(double x, double z) {
+        for (SecretRoom room : rooms.values()) {
+            if (room.contains(x, z)) return room;
+        }
+        return null;
     }
 
     public static CounterResult acceptCounters(int foundCount, int totalCount) {

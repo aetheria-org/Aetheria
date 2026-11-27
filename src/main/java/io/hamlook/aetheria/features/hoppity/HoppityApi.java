@@ -21,7 +21,6 @@ public class HoppityApi {
 
     private static final Map<HoppityEggType, ActiveEgg> ACTIVE_EGGS = new ConcurrentHashMap<>();
     private static final Set<Long> FIRED_SPAWNS = ConcurrentHashMap.newKeySet();
-    private static volatile long rescanAtMs;
     private static long ticks;
 
     public static boolean isEventActive() {
@@ -83,7 +82,6 @@ public class HoppityApi {
     private static void clearState() {
         ACTIVE_EGGS.clear();
         FIRED_SPAWNS.clear();
-        rescanAtMs = 0;
     }
 
     @HandleEvent
@@ -97,10 +95,7 @@ public class HoppityApi {
             return;
         }
 
-        if (rescanAtMs > 0 && System.currentTimeMillis() >= rescanAtMs) {
-            rescanAtMs = 0;
-            scanNow();
-        }
+        scanNow();
     }
 
     @HandleEvent
@@ -117,7 +112,6 @@ public class HoppityApi {
             for (ActiveEgg egg : HoppityEggScanner.scan(island, spawned)) {
                 ACTIVE_EGGS.put(egg.type, egg);
             }
-            rescanAtMs = System.currentTimeMillis() + 500L;
             return;
         }
 
@@ -131,11 +125,6 @@ public class HoppityApi {
         if (collected != null) {
             ACTIVE_EGGS.remove(collected);
         }
-    }
-
-    @HandleEvent
-    public void onWorldLoad(ASMWorldLoadEvent event) {
-        scanNow();
     }
 
     @HandleEvent
