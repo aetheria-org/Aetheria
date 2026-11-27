@@ -31,6 +31,14 @@ object WorldCompat {
         //#endif
 
     @JvmStatic
+    fun getTopY(world: WorldClient): Int =
+        //#if MC < 1.21
+        world.getHeight()
+        //#else
+        //$$ world.getHeight() + world.getBottomY()
+        //#endif
+
+    @JvmStatic
     fun getPlayerByName(world: WorldClient, username: String): EntityPlayer? =
         //#if MC < 1.16
         world.getPlayerEntityByName(username)

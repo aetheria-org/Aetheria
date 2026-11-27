@@ -20,6 +20,10 @@ public final class SkyblockCalendar {
         return formulaSeconds(System.currentTimeMillis());
     }
 
+    public static long sbHours() {
+        return sbSeconds() / hourSeconds;
+    }
+
     public static long realMs(int year, int monthIndex, int day) {
         requireRange(monthIndex, 0, 11, "monthIndex");
         requireRange(day, 1, 31, "day");

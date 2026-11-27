@@ -372,18 +372,29 @@ public static void drawBillboardText(String text, float x, float y, int color, b
 }
 
     public static void drawTextInWorld(String text, double x, double y, double z) {
+        drawBillboardLabel(text, x, y, z, 0xFFFFFF, 0.04f);
+    }
+
+    public static void drawTag(String text, double x, double y, double z, int color) {
+        double[] v = viewerPos();
+        double dx = x - v[0], dy = y - v[1], dz = z - v[2];
+        float distance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        float scale = Math.max(2f, distance / 5f) / 60f;
+        drawBillboardLabel(text, x, y, z, color, scale);
+    }
+
+    private static void drawBillboardLabel(String text, double x, double y, double z, int color, float scale) {
         if (MinecraftCompat.getFontRenderer() == null) return;
         int w = DrawContextUtils.getStringWidth(MinecraftCompat.getFontRenderer(), net.minecraft.util.StringUtils.stripControlCodes(text));
-        float scale = 0.04f;
         //#if MC < 1.21
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         beginBillboard(x, y, z, scale);
-        MinecraftCompat.getFontRenderer().drawStringWithShadow(text, -w / 2f, 0f, 0xFFFFFF);
+        MinecraftCompat.getFontRenderer().drawStringWithShadow(text, -w / 2f, 0f, color);
         endBillboard();
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         //#else
         //$$ beginBillboard(x, y, z, scale);
-        //$$ drawBillboardText(text, -w / 2f, 0f, 0xFFFFFF, true);
+        //$$ drawBillboardText(text, -w / 2f, 0f, color, true);
         //$$ endBillboard();
         //#endif
     }

@@ -32,7 +32,11 @@ public class HoppityConfig {
         @Expose
         @ConfigOption(name = "Enabled", desc = "Draw a solid highlight and a beam on active eggs")
         @ConfigEditorBoolean
-        public boolean enabled = true;
+        //#if MC < 1.21
+        public boolean enabled = false;
+        //#else
+        //$$ public boolean enabled = true;
+        //#endif
 
         @Expose
         @ConfigOption(name = "Beam Color", desc = "Color of the beam above an egg")
@@ -53,6 +57,26 @@ public class HoppityConfig {
         @ConfigOption(name = "Hide Distance", desc = "Hide the beam within this many blocks")
         @ConfigEditorSliderAnnotation(minValue = 2f, maxValue = 32f, minStep = 1f)
         public float hideBeamDistance = 6f;
+
+        @Expose
+        @ConfigOption(name = "Show Waypoint Text", desc = "Show floating text above an egg")
+        @ConfigEditorBoolean
+        public boolean showWaypointText = true;
+
+        @Expose
+        @ConfigOption(name = "Waypoint Text", desc = "Text above an egg. Use {meal} for the meal name")
+        @ConfigEditorText
+        public String waypointText = "Egg";
+
+        @Expose
+        @ConfigOption(name = "Hide Highlight Far", desc = "Only draw the solid highlight within Highlight Distance")
+        @ConfigEditorBoolean
+        public boolean hideHighlightFar = true;
+
+        @Expose
+        @ConfigOption(name = "Highlight Hide Distance", desc = "Hide the highlight beyond this many blocks")
+        @ConfigEditorSliderAnnotation(minValue = 10f, maxValue = 64f, minStep = 1f)
+        public float hideHighlightDistance = 20f;
     }
 
     public static class Highlight {

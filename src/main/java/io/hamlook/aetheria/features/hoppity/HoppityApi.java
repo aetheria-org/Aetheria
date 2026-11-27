@@ -20,8 +20,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class HoppityApi {
 
     private static final Map<HoppityEggType, ActiveEgg> ACTIVE_EGGS = new ConcurrentHashMap<>();
+    private static final Map<HoppityEggType, Integer> COLLECTED_EGGS = new ConcurrentHashMap<>();
     private static final Set<Long> FIRED_SPAWNS = ConcurrentHashMap.newKeySet();
-    private static long ticks;
 
     public static boolean isEventActive() {
         return isEventActive(SkyblockCalendar.now());
@@ -68,9 +68,22 @@ public class HoppityApi {
 
     public static void scanNow() {
         if (!isEventActive()) return;
-        for (ActiveEgg egg : HoppityEggScanner.scan(SkyblockData.getCurrentLocation(), null)) {
+        SkyblockData.Location island = SkyblockData.getCurrentLocation();
+        if (HoppityData.forIsland(island).isEmpty()) return;
+
+        for (ActiveEgg egg : HoppityEggScanner.scan(island, null)) {
+            if (isCollected(egg.type)) continue;
             ACTIVE_EGGS.put(egg.type, egg);
         }
+    }
+
+    private static boolean isCollected(HoppityEggType type) {
+        Integer claimed = COLLECTED_EGGS.get(type);
+        return claimed != null && claimed == eggNumber(type);
+    }
+
+    private static int eggNumber(HoppityEggType type) {
+        return (int) ((SkyblockCalendar.sbHours() - type.hour()) / 24L);
     }
 
     private static boolean isEventActive(SkyblockCalendar.Snapshot snapshot) {
@@ -81,20 +94,23 @@ public class HoppityApi {
 
     private static void clearState() {
         ACTIVE_EGGS.clear();
+        COLLECTED_EGGS.clear();
         FIRED_SPAWNS.clear();
+    }
+
+    private static void clearActiveEggs() {
+        ACTIVE_EGGS.clear();
     }
 
     @HandleEvent
     public void onTick(ASMTickEvent event) {
         if (event.phase != TickPhase.END) return;
         if (MinecraftCompat.getLocalPlayer() == null) return;
-        if (++ticks % 5 != 0) return;
+        if (!isEventActive()) clearState();
+    }
 
-        if (!isEventActive()) {
-            clearState();
-            return;
-        }
-
+    @HandleEvent(priority = HandleEvent.HIGHEST)
+    public void onRenderWorld(ASMRenderWorldEvent event) {
         scanNow();
     }
 
@@ -106,30 +122,29 @@ public class HoppityApi {
 
         HoppityEggType spawned = HoppityChat.parseSpawn(cleaned);
         if (spawned != null) {
-            SkyblockData.Location island = SkyblockData.getCurrentLocation();
+            COLLECTED_EGGS.remove(spawned);
             ACTIVE_EGGS.remove(spawned);
-            if (island != SkyblockData.Location.HUB) ACTIVE_EGGS.clear();
-            for (ActiveEgg egg : HoppityEggScanner.scan(island, spawned)) {
-                ACTIVE_EGGS.put(egg.type, egg);
-            }
+            if (SkyblockData.getCurrentLocation() != SkyblockData.Location.HUB) ACTIVE_EGGS.clear();
             return;
         }
 
         HoppityChat.Found found = HoppityChat.parseFound(cleaned);
         if (found != null) {
+            COLLECTED_EGGS.put(found.type, eggNumber(found.type));
             ACTIVE_EGGS.remove(found.type);
             return;
         }
 
         HoppityEggType collected = HoppityChat.parseAlreadyCollected(cleaned);
         if (collected != null) {
+            COLLECTED_EGGS.put(collected, eggNumber(collected));
             ACTIVE_EGGS.remove(collected);
         }
     }
 
     @HandleEvent
     public void onWorldUnload(ASMWorldUnloadEvent event) {
-        clearState();
+        clearActiveEggs();
     }
 
     public static final class Alert {
