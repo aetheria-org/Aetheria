@@ -7,6 +7,7 @@ import net.minecraft.block.state.IBlockState
 import net.minecraft.item.ItemStack
 import net.minecraft.network.Packet
 import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement
+import net.minecraft.network.play.client.C01PacketChatMessage
 import net.minecraft.network.play.client.C0EPacketClickWindow
 import net.minecraft.network.play.client.C16PacketClientStatus
 import net.minecraft.network.play.server.S03PacketTimeUpdate
@@ -20,6 +21,7 @@ import net.minecraft.util.EnumFacing
 //$$ import net.minecraft.block.BlockState
 //$$ import net.minecraft.item.ItemStack
 //$$ import net.minecraft.network.packet.Packet
+//$$ import net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket
 //$$ import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket
 //$$ import net.minecraft.network.packet.c2s.play.ClientStatusC2SPacket
 //$$ import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket
@@ -107,6 +109,14 @@ object PacketCompat {
     //$$ @JvmStatic
     //$$ fun windowItemsStacks(packet: InventoryS2CPacket): Array<ItemStack?> =
     //$$     packet.contents.normalizeItemStackArray()
+    //#endif
+
+    //#if MC < 1.21
+    @JvmStatic
+    fun commandOf(packet: Packet<*>): String? = (packet as? C01PacketChatMessage)?.message
+    //#else
+    //$$ @JvmStatic
+    //$$ fun commandOf(packet: Packet<*>): String? = (packet as? ChatMessageC2SPacket)?.chatMessage()
     //#endif
 
     @JvmStatic

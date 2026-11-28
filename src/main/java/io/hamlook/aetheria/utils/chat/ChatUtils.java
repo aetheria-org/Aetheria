@@ -1,8 +1,14 @@
 package io.hamlook.aetheria.utils.chat;
 
+import io.hamlook.aetheria.api.event.HandleEvent;
 import io.hamlook.aetheria.events.ASMChatEvent;
+import io.hamlook.aetheria.events.ASMTickEvent;
+import io.hamlook.aetheria.events.PacketEvent;
+import io.hamlook.aetheria.events.TickPhase;
+import io.hamlook.aetheria.init.RegisterEvents;
 import io.hamlook.aetheria.utils.ColorUtils;
 import io.hamlook.aetheria.utils.compat.MinecraftCompat;
+import io.hamlook.aetheria.utils.compat.PacketCompat;
 import io.hamlook.aetheria.utils.compat.TextCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiChat;
@@ -10,19 +16,28 @@ import net.minecraft.util.ChatStyle;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.StringUtils;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 
+@RegisterEvents
 public class ChatUtils {
 
     public static final String COLOR_CODES = "0123456789abcdef";
+    public static final long COMMAND_COOLDOWN_MS = 1500L;
+
+    private static final Queue<String> COMMAND_QUEUE = new ConcurrentLinkedQueue<>();
+    private static long lastCommandMs;
     public static final String FORMATTING_CODES = COLOR_CODES + "klmnor";
     public static final Pattern PLAYER_MSG_STRIPPED = Pattern.compile("^(?:\\[\\d+\\]\\s*)?" + "(?:\\S\\s+)?" + "(?:\\[[^\\]]*\\]\\s*)?" + "(\\w{1,16})" + "[^\\w:]*" + ":\\s*" + "(.+)$");
     private static final ScheduledExecutorService PARTY_MSG_EXECUTOR = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -30,7 +45,7 @@ public class ChatUtils {
         t.setDaemon(true);
         return t;
     });
-    private static final Pattern PARTY_MSG = Pattern.compile("^Party > (?:\\[[^]]*])?\\s*(\\w{1,16}):\\s*(.+)$");
+    private static final Pattern PARTY_MSG = Pattern.compile("^Party > (?:\\[[^]]*]\\s*)*(\\w{1,16})[^\\w:]*:\\s*(.+)$");
     private static final Pattern GUILD_MSG = Pattern.compile("^Guild > (?:\\[[^]]*])?\\s*(\\w{1,16}):\\s*(.+)$");
     private static final Pattern MSG_RECEIVED = Pattern.compile("^§.From (?:§.\\[[^\\]]*\\] )?§.(\\w{1,16}) §.to Me§.: §.(.+)§r$");
     private static final Pattern MSG_SENT = Pattern.compile("^§.From Me §.to (?:§.\\[[^\\]]*\\] )?§.(\\w{1,16})§.: §.(.+)§r$");
@@ -39,7 +54,37 @@ public class ChatUtils {
     private static final Pattern DONATE_MSG = Pattern.compile("^Donate Chat \\(/dc\\) ▶ (?:\\[[^]]*] )?(\\w{1,16}): (.+)$");
     private static final Pattern COOP_MSG = Pattern.compile("^Coop > (?:\\[[^]]*])?\\s*(\\w{1,16}):\\s*(.+)$");
 
-    private ChatUtils() {
+    private static final Pattern RANK_PREFIX = Pattern.compile("^\\[[^]]*]\\s*");
+
+    private static final Pattern PARTY_SELF_INVITED = Pattern.compile("^(.+?) has invited you to join their party!.*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_JOINED_OTHER = Pattern.compile("^(.+?) joined the party\\.$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_TRANSFER_LEADERSHIP = Pattern.compile("^(.+?) transferred party leadership to (.+?)\\.$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_KICKED_BY = Pattern.compile("^(.+?) was kicked from the party by (.+?)\\.$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_OFFLINE_KICK_DELAYED = Pattern.compile("^(.+?) was kicked from the party\\. They were offline for more than \\d+ minutes\\.$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_KICKED_SELF = Pattern.compile("^You have been kicked from the party!$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_INVITE_BROADCAST = Pattern.compile("^(.+?) invited (.+?) to the party!.*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_DISBANDED = Pattern.compile("^The party (?:has been|was) disbanded.*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_LIST_HEADER = Pattern.compile("^Party members \\(\\d+\\)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_LIST_ROW = Pattern.compile("^Party (leader|moderators|members): (.+)$", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern PARTY_SELF_JOINED = Pattern.compile("^You have joined (.+?)'s? party!$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTYING_WITH = Pattern.compile("^You'll be partying with: (.+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_MEMBER_LEFT = Pattern.compile("^(.+?) has left the party\\.$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_REMOVED = Pattern.compile("^(.+?) has been removed from the party\\.$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_OFFLINE_KICK = Pattern.compile("^Kicked (.+?) because they were offline\\.$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_DISCONNECTED = Pattern.compile("^(.+?) was removed from your party because they disconnected\\.$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_TRANSFER_ON_LEAVE = Pattern.compile("^The party was transferred to (.+?) because (.+?) left\\.?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_DISBANDED_HYPIXEL = Pattern.compile("^.+ has disbanded the party!$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_YOU_LEFT = Pattern.compile("^You (?:have )?left the party[.!]$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_NOT_IN = Pattern.compile("^You are not (?:currently )?in a party\\.$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_KICKED_SELF_BY = Pattern.compile("^You have been kicked from the party by .+$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_TRANSFER_BY = Pattern.compile("^The party was transferred to (.+?) by (.+?)\\.?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_PROMOTED = Pattern.compile("^(.+?) has promoted (.+?) to Party Leader\\.?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_DISCONNECT_GRACE = Pattern.compile("^(.+?) has disconnected, they have \\d+ minutes to.*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_REJOINED = Pattern.compile("^(.+?) is back in the party\\.?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PARTY_KICK_OFFLINE = Pattern.compile("^(.+?) kicked \\d+ offline players from the party!\\.?$", Pattern.CASE_INSENSITIVE);
+
+    public ChatUtils() {
     }
 
     public static String clean(ASMChatEvent event) {
@@ -184,6 +229,22 @@ public class ChatUtils {
         }
     }
 
+    public enum PartyEvent {
+        SELF_INVITED, INVITED, JOINED, SELF_JOINED, PARTYING_WITH, TRANSFER, TRANSFER_ON_LEAVE,
+        KICKED_BY, REMOVED, KICKED_SELF, DISBANDED, YOU_LEFT,
+        LIST_HEADER, LIST_LEADER, LIST_MEMBERS, DISCONNECTED, REJOINED, KICK_OFFLINE
+    }
+
+    public static final class PartyMessage {
+        public final PartyEvent event;
+        public final List<String> names;
+
+        private PartyMessage(PartyEvent event, List<String> names) {
+            this.event = event;
+            this.names = names;
+        }
+    }
+
     // first type that matches, in the order every chat feature used before
     public static Message findMessage(String plain) {
         for (MessageType type : MessageType.VALUES) {
@@ -191,6 +252,85 @@ public class ChatUtils {
             if (sender != null) return new Message(type, sender, bodyOf(type, plain));
         }
         return null;
+    }
+
+    public static PartyMessage findPartyMessage(String plain) {
+        if (plain == null) return null;
+        String text = plain.replaceAll("\\s+", " ").trim();
+        Matcher m;
+
+        if ((m = PARTY_SELF_INVITED.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.SELF_INVITED, partyNames(m.group(1)));
+        if ((m = PARTY_JOINED_OTHER.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.JOINED, partyNames(m.group(1)));
+        if ((m = PARTY_TRANSFER_LEADERSHIP.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.TRANSFER, partyNames(m.group(1), m.group(2)));
+        if ((m = PARTY_TRANSFER_BY.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.TRANSFER, partyNames(m.group(2), m.group(1)));
+        if ((m = PARTY_PROMOTED.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.TRANSFER, partyNames(m.group(1), m.group(2)));
+        if ((m = PARTY_REJOINED.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.REJOINED, partyNames(m.group(1)));
+        if ((m = PARTY_KICK_OFFLINE.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.KICK_OFFLINE, partyNames(m.group(1)));
+        if ((m = PARTY_KICKED_BY.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.KICKED_BY, partyNames(m.group(1)));
+        if ((m = PARTY_OFFLINE_KICK_DELAYED.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.REMOVED, partyNames(m.group(1)));
+        if (PARTY_KICKED_SELF.matcher(text).matches())
+            return new PartyMessage(PartyEvent.KICKED_SELF, Collections.emptyList());
+        if ((m = PARTY_INVITE_BROADCAST.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.INVITED, partyNames(m.group(1)));
+        if (PARTY_DISBANDED.matcher(text).matches())
+            return new PartyMessage(PartyEvent.DISBANDED, Collections.emptyList());
+        if (PARTY_LIST_HEADER.matcher(text).matches())
+            return new PartyMessage(PartyEvent.LIST_HEADER, Collections.emptyList());
+        if ((m = PARTY_LIST_ROW.matcher(text)).matches()) {
+            PartyEvent kind = "leader".equalsIgnoreCase(m.group(1)) ? PartyEvent.LIST_LEADER : PartyEvent.LIST_MEMBERS;
+            return new PartyMessage(kind, partyNames(m.group(2)));
+        }
+
+        if ((m = PARTY_SELF_JOINED.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.SELF_JOINED, partyNames(m.group(1)));
+        if ((m = PARTYING_WITH.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.PARTYING_WITH, partyNames(m.group(1)));
+        if ((m = PARTY_MEMBER_LEFT.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.REMOVED, partyNames(m.group(1)));
+        if ((m = PARTY_REMOVED.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.REMOVED, partyNames(m.group(1)));
+        if ((m = PARTY_OFFLINE_KICK.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.REMOVED, partyNames(m.group(1)));
+        if ((m = PARTY_DISCONNECTED.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.REMOVED, partyNames(m.group(1)));
+        if ((m = PARTY_DISCONNECT_GRACE.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.DISCONNECTED, partyNames(m.group(1)));
+        if ((m = PARTY_TRANSFER_ON_LEAVE.matcher(text)).matches())
+            return new PartyMessage(PartyEvent.TRANSFER_ON_LEAVE, partyNames(m.group(1), m.group(2)));
+        if (PARTY_DISBANDED_HYPIXEL.matcher(text).matches())
+            return new PartyMessage(PartyEvent.DISBANDED, Collections.emptyList());
+        if (PARTY_YOU_LEFT.matcher(text).matches() || PARTY_NOT_IN.matcher(text).matches()
+                || PARTY_KICKED_SELF_BY.matcher(text).matches())
+            return new PartyMessage(PartyEvent.YOU_LEFT, Collections.emptyList());
+
+        return null;
+    }
+
+    private static List<String> partyNames(String first) {
+        return partyNames(first, null);
+    }
+
+    private static List<String> partyNames(String first, String second) {
+        List<String> names = new ArrayList<>();
+        if (first != null) collectNames(first, names);
+        if (second != null) collectNames(second, names);
+        return names;
+    }
+
+    private static void collectNames(String raw, List<String> out) {
+        for (String part : raw.split("[,•●]")) {
+            String name = RANK_PREFIX.matcher(part.trim()).replaceFirst("").trim().toLowerCase(Locale.ROOT);
+            if (!name.isEmpty()) out.add(name);
+        }
     }
 
     private static String senderOf(MessageType type, String plain) {
@@ -375,6 +515,37 @@ public class ChatUtils {
 
     public static void sendChatCommand(String message) {
         TextCompat.sendChatMessage(message);
+    }
+
+    public static void noteCommandSent() {
+        lastCommandMs = System.currentTimeMillis();
+    }
+
+    public static boolean canSendCommand() {
+        return System.currentTimeMillis() - lastCommandMs >= COMMAND_COOLDOWN_MS;
+    }
+
+    public static long commandCooldownRemainingMs() {
+        return Math.max(0L, COMMAND_COOLDOWN_MS - (System.currentTimeMillis() - lastCommandMs));
+    }
+
+    public static void queueCommand(String command) {
+        COMMAND_QUEUE.add(command);
+    }
+
+    @HandleEvent
+    public void onPacketSend(PacketEvent.Send event) {
+        String message = PacketCompat.commandOf(event.packet);
+        if (message != null && message.startsWith("/")) noteCommandSent();
+    }
+
+    @HandleEvent
+    public void onTick(ASMTickEvent event) {
+        if (event.phase != TickPhase.END || !canSendCommand()) return;
+        String command = COMMAND_QUEUE.poll();
+        if (command == null) return;
+        sendChatCommand(command);
+        noteCommandSent();
     }
 
     public static void sendPartyMessage(String message, long delayMs) {

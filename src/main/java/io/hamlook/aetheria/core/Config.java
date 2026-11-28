@@ -15,6 +15,7 @@ import io.hamlook.aetheria.core.features.hoppity.HoppityConfig;
 import io.hamlook.aetheria.core.features.mining.Mining;
 import io.hamlook.aetheria.core.features.misc.Misc;
 import io.hamlook.aetheria.core.features.network.NetworkConfig;
+import io.hamlook.aetheria.core.features.party.PartyConfig;
 import io.hamlook.aetheria.core.features.overlays.Overlays;
 import io.hamlook.aetheria.core.features.qol.Qol;
 import io.hamlook.aetheria.core.features.scoreboard.Scoreboard;
@@ -97,6 +98,10 @@ public class Config {
     @Expose
     @Category(name = "Waypoints", desc = "Waypoints config & GUI")
     public final Waypoints waypoints = new Waypoints();
+
+    @Expose
+    @Category(name = "Party", desc = "Party chat commands")
+    public final PartyConfig party = new PartyConfig();
 
     @Expose
     @Category(name = "Debug", desc = "Debug tools")

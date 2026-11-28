@@ -2,27 +2,28 @@ package io.hamlook.aetheria.utils.chat;
 
 import io.hamlook.aetheria.Aetheria;
 import io.hamlook.aetheria.api.event.HandleEvent;
+import io.hamlook.aetheria.core.ATHRConfig;
+import io.hamlook.aetheria.core.features.party.PartyConfig;
 import io.hamlook.aetheria.events.ASMChatEvent;
 import io.hamlook.aetheria.features.diana.DianaTracker;
 import io.hamlook.aetheria.features.dungeons.DungeonStats;
 import io.hamlook.aetheria.init.RegisterEvents;
-import io.hamlook.aetheria.utils.compat.MinecraftCompat;
-import net.minecraft.client.Minecraft;
 
 @RegisterEvents
 public class PartyCommands {
 
     private static final long HELP_COOLDOWN_MS = 10_000L;
-    private final Minecraft mc = MinecraftCompat.getMinecraft();
     private long lastHelpMs = 0L;
 
-    private static String getATHRVersion() {
+    private static String getVersion() {
         return "Aetheria v" + Aetheria.VERSION;
     }
 
     @HandleEvent
     public void onChat(ASMChatEvent event) {
-     //   if (ChatUtils.isFromServer(event)) return;
+        PartyConfig cfg = ATHRConfig.feature == null ? null : ATHRConfig.feature.party;
+        if (cfg == null || !cfg.enabled) return;
+
         String msg = ChatUtils.clean(event);
         if (!ChatUtils.isPartyMessage(msg)) return;
 
@@ -31,6 +32,7 @@ public class PartyCommands {
         body = body.toLowerCase();
 
         if (body.startsWith("!pb")) {
+            if (!cfg.pb.pb) return;
             String[] parts = body.split("\\s+");
             String arg1 = parts.length >= 2 ? parts[1] : null;
             String arg2 = parts.length >= 3 ? parts[2] : null;
@@ -52,34 +54,35 @@ public class PartyCommands {
         }
 
         switch (body) {
-            case "!athr":
-                respond(getATHRVersion());
+            case "!asm":
+                if (cfg.asmCommand) respond(getVersion());
                 break;
             case "!burrows":
-                respond(DianaTracker.getBorrowsMessage());
+                if (cfg.diana.burrows) respond(DianaTracker.getBorrowsMessage());
                 break;
             case "!inq":
-                respond(DianaTracker.getInqMessage());
+                if (cfg.diana.inq) respond(DianaTracker.getInqMessage());
                 break;
             case "!mobs":
-                respond(DianaTracker.getMobsMessage());
+                if (cfg.diana.mobs) respond(DianaTracker.getMobsMessage());
                 break;
             case "!time":
-                respond(DianaTracker.getTimeMessage());
+                if (cfg.diana.time) respond(DianaTracker.getTimeMessage());
                 break;
             case "!chim":
-                respond(DianaTracker.getChimMessage());
+                if (cfg.diana.chim) respond(DianaTracker.getChimMessage());
                 break;
             case "!stick":
-                respond(DianaTracker.getStickMessage());
+                if (cfg.diana.stick) respond(DianaTracker.getStickMessage());
                 break;
             case "!relic":
-                respond(DianaTracker.getRelicMessage());
+                if (cfg.diana.relic) respond(DianaTracker.getRelicMessage());
                 break;
             case "!loot":
-                respond(DianaTracker.getLootMessage());
+                if (cfg.diana.loot) respond(DianaTracker.getLootMessage());
                 break;
             case "!help": {
+                if (!cfg.diana.help) break;
                 long now = System.currentTimeMillis();
                 if (now - lastHelpMs < HELP_COOLDOWN_MS) break;
                 lastHelpMs = now;
