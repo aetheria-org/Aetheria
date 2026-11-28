@@ -6,6 +6,7 @@ import io.hamlook.aetheria.features.hoppity.HoppityAlerts;
 import io.hamlook.aetheria.features.hoppity.HoppityApi;
 import io.hamlook.aetheria.features.mining.MiningApi;
 import io.hamlook.aetheria.features.mining.fetchur.FetchurData;
+import io.hamlook.aetheria.features.mining.forge.ForgeTracker;
 import io.hamlook.aetheria.init.RegisterEvents;
 import io.hamlook.aetheria.utils.ColorUtils;
 import io.hamlook.aetheria.utils.KeybindHelper;
@@ -75,6 +76,7 @@ public class CustomScoreboard extends Overlay {
     private static final int LINE_BAL          = 29;
     private static final int LINE_BOOSTERS     = 30;
     private static final int LINE_EGG          = 31;
+    private static final int LINE_FORGE        = 32;
 
     private static final String LOC_SYMBOL_NORMAL = "⏣";
     private static final String LOC_SYMBOL_RIFT   = "ф";
@@ -479,6 +481,12 @@ public class CustomScoreboard extends Overlay {
                     break;
                 case LINE_EGG:
                     addEggLines(lines, rawIndex);
+                    break;
+                case LINE_FORGE:
+                    for (String forgeLine : ForgeTracker.scoreboardLines()) {
+                        lines.add(forgeLine);
+                        rawIndex.add(-1);
+                    }
                     break;
                 case LINE_SLAYER:
                     if (!inDungeon)

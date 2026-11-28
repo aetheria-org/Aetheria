@@ -133,6 +133,8 @@ public class Config {
             case "resetPowderTracker": ATHRConfig.resetPowderTracker(); break;
             case "openGoldEditor": ATHRConfig.openGoldEditor(); break;
             case "resetGoldTracker": ATHRConfig.resetGoldTracker(); break;
+            case "openForgeEditor": ATHRConfig.openForgeEditor(); break;
+            case "resetForge": ATHRConfig.resetForge(); break;
             case "openFarmingTrackerEditor": ATHRConfig.openFarmingTrackerEditor(); break;
             case "resetFarmingTracker": ATHRConfig.resetFarmingTracker(); break;
             case "openOrganicMatterTrackerEditor": ATHRConfig.openOrganicMatterTrackerEditor(); break;

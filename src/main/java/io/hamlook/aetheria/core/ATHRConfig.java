@@ -9,6 +9,7 @@ import io.hamlook.aetheria.api.event.AetheriaEventBus;
 import io.hamlook.aetheria.api.event.HandleEvent;
 import io.hamlook.aetheria.core.config.ConfigListDefaults;
 import io.hamlook.aetheria.core.config.ConfigMigrations;
+import io.hamlook.aetheria.core.features.mining.ForgeConfig;
 import io.hamlook.aetheria.core.moulconfig.editors.GuiPositionEditor;
 import io.hamlook.aetheria.core.moulconfig.gui.GuiScreenElementWrapper;
 import io.hamlook.aetheria.core.moulconfig.gui.config.ConfigEditor;
@@ -39,6 +40,8 @@ import io.hamlook.aetheria.features.fishing.trophy.TrophyFishOverlay;
 import io.hamlook.aetheria.features.mining.fetchur.FetchurOverlay;
 import io.hamlook.aetheria.features.mining.gold.GoldStats;
 import io.hamlook.aetheria.features.mining.gold.GoldTrackerOverlay;
+import io.hamlook.aetheria.features.mining.forge.ForgeOverlay;
+import io.hamlook.aetheria.features.mining.forge.ForgeTracker;
 import io.hamlook.aetheria.features.mining.powder.PowderOverlay;
 import io.hamlook.aetheria.features.mining.powder.PowderStats;
 import io.hamlook.aetheria.features.mining.pristine.PristineOverlay;
@@ -635,6 +638,20 @@ public class ATHRConfig {
     public static void resetGoldTracker() {
         GoldStats.getInstance().reset();
         GoldStats.getInstance().save();
+    }
+
+    public static void openForgeEditor() {
+        if (feature == null) return;
+        ForgeOverlay overlay = ForgeOverlay.getInstance();
+        if (overlay == null) return;
+        ForgeConfig.OverlayConfig cfg = feature.mining.forge.overlay;
+        screenToOpen = new GuiPositionEditor(cfg.position, overlay::getOverlayWidth, overlay::getOverlayHeight,
+                () -> overlay.render(true), ATHRConfig::markConfigDirty, ATHRConfig::saveConfig)
+                .withOverlayScale(cfg.scale).withParent(MinecraftCompat.getCurrentScreen());
+    }
+
+    public static void resetForge() {
+        ForgeTracker.reset();
     }
 
     public static void openFarmingTrackerEditor() {

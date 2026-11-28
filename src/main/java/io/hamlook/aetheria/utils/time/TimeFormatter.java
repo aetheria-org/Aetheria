@@ -81,6 +81,10 @@ public class TimeFormatter {
 
 
     public static String formatCountdown(long ms) {
+        return formatCountdown(ms, true);
+    }
+
+    public static String formatCountdown(long ms, boolean includeTenths) {
         if (ms <= 0) return "0s";
         long s = ms / 1000;
         long d = s / 86400; s %= 86400;
@@ -90,7 +94,9 @@ public class TimeFormatter {
         if (d > 0) return String.format("%dd %dh %dm", d, h, m);
         if (h > 0) return String.format("%dh %dm",        h, m);
         if (m > 0) return String.format("%dm %ds",        m, s);
-        return String.format("%d.%ds", s, (ms % 1000) / 100);
+        return includeTenths
+                ? String.format("%d.%ds", s, (ms % 1000) / 100)
+                : s + "s";
     }
 
     public static String getCountdownColor(long remainingMs, long totalMs) {
