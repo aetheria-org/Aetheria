@@ -20,6 +20,11 @@ public class ChatTabsConfig {
     public boolean enabled = true;
 
     @Expose
+    @ConfigOption(name = "Auto Channel Prefix", desc = "Send messages to the active tab's channel: /pc, /cc, /gc, /r. Slash commands and mod commands are left unchanged.")
+    @ConfigEditorBoolean
+    public boolean autoChannelPrefix = true;
+
+    @Expose
     @ConfigOption(name = "PARTY tab", desc = "Show the PARTY tab. Its messages appear only in ALL when disabled")
     @ConfigEditorBoolean
     public boolean partyEnabled = true;

@@ -2,6 +2,7 @@ package io.hamlook.aetheria.mixins.chat;
 
 import io.hamlook.aetheria.core.ATHRConfig;
 import io.hamlook.aetheria.features.chat.GuiChatHook;
+import io.hamlook.aetheria.features.chat.chattabs.ChatTabs;
 import io.hamlook.aetheria.features.chat.emoji.EmojiSuggestionBar;
 import io.hamlook.aetheria.features.qol.ChatStateManager;
 import io.hamlook.aetheria.utils.hooks.ChatTabsBarHook;
@@ -29,6 +30,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -144,6 +146,13 @@ public abstract class MixinGuiChat extends GuiScreen implements GuiChatHook {
         if (ChatStateManager.getInstance().shouldRestore()) {
             inputField.setText(ChatStateManager.getInstance().getSavedText());
         }
+    }
+
+    @ModifyArg(method = "keyTyped",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiChat;sendChatMessage(Ljava/lang/String;)V"),
+            index = 0)
+    private String athr$applyChannelPrefix(String message) {
+        return ChatTabs.applyChannelPrefix(message);
     }
     //#else
 //$$     @Shadow
@@ -262,6 +271,13 @@ public abstract class MixinGuiChat extends GuiScreen implements GuiChatHook {
 //$$         if (ChatStateManager.getInstance().shouldRestore()) {
 //$$             chatField.setText(ChatStateManager.getInstance().getSavedText());
 //$$         }
+//$$     }
+//$$
+//$$     @ModifyArg(method = "keyPressed(III)Z",
+//$$             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screen/ChatScreen;sendMessage(Ljava/lang/String;Z)V"),
+//$$             index = 0)
+//$$     private String athr$applyChannelPrefix(String message) {
+//$$         return ChatTabs.applyChannelPrefix(message);
 //$$     }
 //#endif
 }

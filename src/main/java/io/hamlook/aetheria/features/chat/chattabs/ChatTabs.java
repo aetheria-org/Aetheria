@@ -1,5 +1,6 @@
 package io.hamlook.aetheria.features.chat.chattabs;
 
+import io.hamlook.aetheria.command.brigadier.CommandsRegistry;
 import io.hamlook.aetheria.core.ATHRConfig;
 import io.hamlook.aetheria.core.features.chat.ChatTabsConfig;
 import io.hamlook.aetheria.utils.chat.ChatUtils.MessageType;
@@ -81,8 +82,34 @@ public final class ChatTabs {
         if (tab == null) return;
         previewOverride = null;
         active = allFallback(tab);
-        unread.remove(active);
+        if (active == ChatTabType.ALL) unread.clear();
+        else unread.remove(active);
         refreshView();
+    }
+
+    public static String applyChannelPrefix(String message) {
+        if (message == null || message.isEmpty()) return message;
+        ChatTabsConfig cfg = ATHRConfig.feature == null || ATHRConfig.feature.chat == null
+                ? null
+                : ATHRConfig.feature.chat.chatTabs;
+        if (cfg == null || !cfg.enabled || !cfg.autoChannelPrefix) return message;
+        if (message.startsWith("/")) return message;
+        String firstWord = CommandsRegistry.INSTANCE.firstWordOf(message);
+        if (CommandsRegistry.INSTANCE.isRegistered(firstWord)) return message;
+
+        String prefix = prefixFor(activeTab());
+        return prefix == null ? message : prefix + message;
+    }
+
+    private static String prefixFor(ChatTabType tab) {
+        if (tab == null) return null;
+        switch (tab) {
+            case PARTY: return "/pc ";
+            case COOP:  return "/cc ";
+            case GUILD: return "/gc ";
+            case MSG:   return "/r ";
+            default:    return null;
+        }
     }
 
     public static void noteLineArrived(MessageType type) {
@@ -100,6 +127,7 @@ public final class ChatTabs {
     }
 
     public static String badgeText(ChatTabType tab) {
+        if (!unreadEnabled()) return null;
         int count = unread(tab);
         if (count <= 0) return null;
         return count > 99 ? "99+" : Integer.toString(count);
