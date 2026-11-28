@@ -66,6 +66,15 @@ public class Qol {
     public boolean disableEnchantGlint = false;
 
     @Expose
+    @ConfigOption(name = "Hide Thunderlord Bolt", desc = "Hides the lightning bolt effect from the Thunderlord enchant")
+    @ConfigEditorBoolean
+    //#if MC < 1.21
+    public boolean hideThunderlordBolt = false;
+    //#else
+    //$$ public boolean hideThunderlordBolt = true;
+    //#endif
+
+    @Expose
     @ConfigOption(name = "Brewing helper", desc = "Highlights brewing stands when done brewing")
     @ConfigEditorBoolean
     public boolean colorBrewingStands = true;

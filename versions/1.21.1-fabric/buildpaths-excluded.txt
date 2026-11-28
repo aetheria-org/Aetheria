@@ -23,6 +23,8 @@ io.hamlook.aetheria.mixins.renderer.MixinRender.java
 io.hamlook.aetheria.mixins.renderer.MixinLayerArmorBase.java
 io.hamlook.aetheria.mixins.renderer.MixinRenderPlayer.java
 io.hamlook.aetheria.mixins.renderer.MixinRendererLivingEntity.java
+io.hamlook.aetheria.mixins.renderer.MixinRenderLightningBolt.java
+io.hamlook.aetheria.mixins.renderer.MixinPaneBounds.java
 io.hamlook.aetheria.mixins.accessors.FontRendererAccessor.java
 io.hamlook.aetheria.mixins.accessors.GuiEditSignAccessor.java
 io.hamlook.aetheria.mixins.core.MixinAbstractClientPlayer.java

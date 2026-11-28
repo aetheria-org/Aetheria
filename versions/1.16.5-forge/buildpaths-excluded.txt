@@ -5,3 +5,5 @@ io.hamlook.aetheria.mixins.bugfixes.MixinBowDrawFix.java
 io.hamlook.aetheria.mixins.bugfixes.MixinMiningProgressFix.java
 io.hamlook.aetheria.mixins.bugfixes.MixinReequipAnimationFix.java
 io.hamlook.aetheria.mixins.gui.MixinInventoryEffectRenderer.java
+io.hamlook.aetheria.mixins.renderer.MixinRenderLightningBolt.java
+io.hamlook.aetheria.mixins.renderer.MixinPaneBounds.java

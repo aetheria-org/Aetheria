@@ -19,6 +19,15 @@ public class Mining {
     public boolean miningProgressFix = true;
 
     @Expose
+    @ConfigOption(name = "Full Block Glass Panes", desc = "Makes stained glass panes use a full-block hitbox (Crystal Hollows gemstones)")
+    @ConfigEditorBoolean
+    //#if MC < 1.21
+    public boolean fullBlockGlassPane = false;
+    //#else
+    //$$ public boolean fullBlockGlassPane = true;
+    //#endif
+
+    @Expose
     @Category(name = "Gold Tracker", desc = "Tracks gold ingot and enchanted gold drops")
     public GoldTrackerConfig goldTracker = new GoldTrackerConfig();
 
