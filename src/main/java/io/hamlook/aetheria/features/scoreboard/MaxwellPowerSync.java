@@ -2,6 +2,7 @@ package io.hamlook.aetheria.features.scoreboard;
 
 import io.hamlook.aetheria.api.event.HandleEvent;
 import io.hamlook.aetheria.core.GsonBuilder;
+import io.hamlook.aetheria.core.ProfileManagedStorage;
 import io.hamlook.aetheria.core.StorageManager;
 import io.hamlook.aetheria.events.ASMTickEvent;
 import io.hamlook.aetheria.events.TickPhase;
@@ -16,14 +17,14 @@ import net.minecraft.item.ItemStack;
 
 import java.io.File;
 
-public class MaxwellPowerSync implements StorageManager.Managed, StorageManager.AutoSaveable {
+public class MaxwellPowerSync extends ProfileManagedStorage implements StorageManager.AutoSaveable {
 
     @RegisterInstance
     private static MaxwellPowerSync INSTANCE;
-    private File file = null;
     private PowerData data = new PowerData();
 
     private MaxwellPowerSync() {
+        super("maxwell_power.json");
     }
 
     public static MaxwellPowerSync getInstance() {
@@ -37,18 +38,18 @@ public class MaxwellPowerSync implements StorageManager.Managed, StorageManager.
     }
 
     @Override
-    public void initFile(File configDir) {
-        this.file = new File(configDir, "maxwell_power.json");
-    }
-
-    @Override
     public void load() {
-        PowerData loaded = StorageManager.loadSafe(file, PowerData.class, GsonBuilder.GSON);
+        File f = resolveFile();
+        if (f == null) return;
+        PowerData loaded = StorageManager.loadSafe(f, PowerData.class, GsonBuilder.GSON);
         if (loaded != null) data = loaded;
     }
 
-    private void save() {
-        StorageManager.saveAtomic(file, data, GsonBuilder.GSON);
+    @Override
+    public void save() {
+        File f = resolveFile();
+        if (f == null) return;
+        StorageManager.saveAtomic(f, data, GsonBuilder.GSON);
     }
 
     @Override
