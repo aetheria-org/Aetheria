@@ -119,11 +119,13 @@ public final class IconFontRenderer extends FontRenderer {
         return getStringWidth(text);
     }
 
-    /** The atlas contains '/','(',')', ASCII '0'..'z', plus '{', '|', '}', and '~'. */
+    /** The atlas contains '%', '.', '/', '(', ')', ASCII '0'..'z', plus '{', '|', '}', and '~'. */
     private static boolean hasIconGlyph(int character) {
-        return character == '/'
+        return character == '.'
+                || character == '%'
+                || character == '/'
                 || (character >= '0' && character <= 'z')
                 || (character >= '{' && character <= '~')
-                || (character == '(' || character == ')');
+                || character == '(' || character == ')';
     }
 }

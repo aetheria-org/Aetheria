@@ -30,7 +30,7 @@ public enum ItemStat {
     MENDING("Mending", "☄", new Color(0x55FFFF)),
 
     // Mining
-    BREAKING_POWER("Breaking Power", "⛏", new Color(0xFFAA00)),
+    BREAKING_POWER("Breaking Power", "Ⓟ", new Color(0xFFAA00)),
     MINING_SPEED("Mining Speed", "⛏", new Color(0xFFFF55)),
     MINING_SPREAD("Mining Spread", "▧", new Color(0xAAAAAA)),
     GEMSTONE_SPREAD("Gemstone Spread", "◇", new Color(0xFF55FF)),
@@ -40,6 +40,7 @@ public enum ItemStat {
     BLOCK_FORTUNE("Block Fortune", "☘", new Color(0x55FF55)),
     DWARVEN_METAL_FORTUNE("Dwarven Metal Fortune", "☘", new Color(0x55FF55)),
     GEMSTONE_FORTUNE("Gemstone Fortune", "☘", new Color(0x55FF55)),
+    GLOBAL_FORTUNE("Global Fortune", "☘", new Color(0x55FF55)),
 
     // Farming
     BONUS_PEST_CHANCE("Bonus Pest Chance", "☣", new Color(0xFFAA00)),
@@ -132,8 +133,13 @@ public enum ItemStat {
     public final Color color;
 
     public static ItemStat get(String stat) {
+        String normalized = stat == null ? "" : stat.trim();
+        if (normalized.equalsIgnoreCase("Global Mining Fortune")
+                || normalized.equalsIgnoreCase("Mining Fortune (Global)")) {
+            return GLOBAL_FORTUNE;
+        }
         for(ItemStat s : values()){
-            if(s.name.equalsIgnoreCase(stat)) return s;
+            if(s.name.equalsIgnoreCase(normalized)) return s;
         }
         return ItemStat.UNKNOWN;
     }
