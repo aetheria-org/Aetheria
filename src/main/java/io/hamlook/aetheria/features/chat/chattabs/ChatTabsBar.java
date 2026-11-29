@@ -125,7 +125,7 @@ public final class ChatTabsBar {
     }
 
     static int badgeExtraWidth(ChatTabType tab, FontRenderer fr) {
-        if (tab == ChatTabType.ALL || !ChatTabs.unreadEnabled()) return 0;
+        if (tab == ChatTabType.ALL) return 0;
         String text = ChatTabs.badgeText(tab);
         if (text == null) return 0;
         if (ChatTabs.dotBadges()) return 6;

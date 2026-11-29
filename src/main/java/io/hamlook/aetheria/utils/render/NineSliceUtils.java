@@ -8,12 +8,12 @@ import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 
 import io.hamlook.aetheria.utils.compat.DrawContextUtils;
-import io.hamlook.aetheria.utils.compat.GlStateManagerCompat;
-import io.hamlook.aetheria.utils.compat.MinecraftCompat;
-import io.hamlook.aetheria.utils.compat.TessellatorCompat;
-import io.hamlook.aetheria.utils.compat.VertexBuilder;
-import net.minecraft.util.ResourceLocation;
-import org.lwjgl.opengl.GL11;
+
+import java.awt.*;
+
+//#if MC >= 1.21
+//$$ import net.minecraft.util.Identifier;
+//#endif
 
 public class NineSliceUtils {
 
@@ -57,6 +57,137 @@ public class NineSliceUtils {
         //$$ drawNineRegions(texture, x, y, w, h, cornerSize, texSize);
         //#endif
     }
+
+    public static void draw(ResourceLocation texture, int x, int y, int w, int h, int cornerSize, int texSize, Color tint) {
+        //#if MC < 1.21
+        MinecraftCompat.getMinecraft().getTextureManager().bindTexture(texture);
+        GlStateManagerCompat.enableTexture2D();
+        GlStateManagerCompat.enableBlend();
+        GlStateManagerCompat.color(
+                tint.getRed() / 255f,
+                tint.getGreen() / 255f,
+                tint.getBlue() / 255f,
+                tint.getAlpha() / 255f
+        );
+
+        float c = cornerSize / (float) texSize;
+        float m = 1f - c;
+
+        int x2 = x + cornerSize, x3 = x + w - cornerSize;
+        int y2 = y + cornerSize, y3 = y + h - cornerSize;
+
+        VertexBuilder vb = TessellatorCompat.beginDraw(TessellatorCompat.QUADS, TessellatorCompat.POSITION_TEX);
+
+        // top-left corner
+        drawQuad(vb, x,  y,  x2,  y2,  0, 0, c, c);
+        // top-right corner
+        drawQuad(vb, x3, y,  x+w, y2,  m, 0, 1, c);
+        // bottom-left corner
+        drawQuad(vb, x,  y3, x2,  y+h, 0, m, c, 1);
+        // bottom-right corner
+        drawQuad(vb, x3, y3, x+w, y+h, m, m, 1, 1);
+        // top edge
+        drawQuad(vb, x2, y,  x3,  y2,  c, 0, m, c);
+        // bottom edge
+        drawQuad(vb, x2, y3, x3,  y+h, c, m, m, 1);
+        // left edge
+        drawQuad(vb, x,  y2, x2,  y3,  0, c, c, m);
+        // right edge
+        drawQuad(vb, x3, y2, x+w, y3,  m, c, 1, m);
+        // center
+        drawQuad(vb, x2, y2, x3,  y3,  c, c, m, m);
+
+        vb.draw();
+        GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+        GlStateManagerCompat.disableBlend();
+        //#else
+        //$$ DrawContextUtils.flushIfPresent();
+        //$$ GlStateManagerCompat.enableBlend();
+        //$$ GlStateManagerCompat.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        //$$ GlStateManagerCompat.color(
+        //$$         tint.getRed() / 255f, tint.getGreen() / 255f,
+        //$$         tint.getBlue() / 255f, tint.getAlpha() / 255f);
+        //$$ try {
+        //$$     drawNineRegions(texture, x, y, w, h, cornerSize, texSize);
+        //$$ } finally {
+        //$$     GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+        //$$     GlStateManagerCompat.disableBlend();
+        //$$ }
+        //#endif
+    }
+
+    public static void drawHorizontalThreeSlice(
+            ResourceLocation texture, int x, int y, int width, int height,
+            int capWidth, int textureWidth, int textureHeight
+    ) {
+        drawHorizontalThreeSlice(texture, x, y, width, height, capWidth,
+                textureWidth, textureHeight, Color.WHITE);
+    }
+
+    public static void drawHorizontalThreeSlice(
+            ResourceLocation texture, int x, int y, int width, int height,
+            int capWidth, int textureWidth, int textureHeight, Color tint
+    ) {
+        if (width <= 0 || height <= 0 || capWidth <= 0 || textureWidth <= 0 || textureHeight <= 0) return;
+        if (tint == null) tint = Color.WHITE;
+
+        int sourceCap = Math.min(capWidth, textureWidth / 2);
+        int destinationCap = Math.min(sourceCap, width / 2);
+        float capU = (float) sourceCap / textureWidth;
+        float rightU = 1f - capU;
+        float red = tint.getRed() / 255f;
+        float green = tint.getGreen() / 255f;
+        float blue = tint.getBlue() / 255f;
+        float alpha = tint.getAlpha() / 255f;
+
+        //#if MC < 1.21
+        MinecraftCompat.getMinecraft().getTextureManager().bindTexture(texture);
+        GlStateManagerCompat.enableTexture2D();
+        GlStateManagerCompat.enableBlend();
+        GlStateManagerCompat.color(red, green, blue, alpha);
+
+        VertexBuilder vb = TessellatorCompat.beginDraw(
+                TessellatorCompat.QUADS, TessellatorCompat.POSITION_TEX
+        );
+        drawQuad(vb, x, y, x + destinationCap, y + height,
+                0f, 0f, capU, 1f);
+        drawQuad(vb, x + destinationCap, y, x + width - destinationCap, y + height,
+                capU, 0f, rightU, 1f);
+        drawQuad(vb, x + width - destinationCap, y, x + width, y + height,
+                rightU, 0f, 1f, 1f);
+        vb.draw();
+
+        GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+        GlStateManagerCompat.disableBlend();
+        //#else
+        //$$ DrawContextUtils.flushIfPresent();
+        //$$ GlStateManagerCompat.enableBlend();
+        //$$ GlStateManagerCompat.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        //$$ GlStateManagerCompat.color(red, green, blue, alpha);
+        //$$ try {
+        //$$     drawHorizontalThreeSliceModern(texture, x, y, width, height, sourceCap, destinationCap, textureWidth, textureHeight);
+        //$$ } finally {
+        //$$     GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+        //$$     GlStateManagerCompat.disableBlend();
+        //$$ }
+        //#endif
+    }
+
+    //#if MC < 1.21
+    //#else
+    //$$ private static void drawHorizontalThreeSliceModern(Identifier texture, int x, int y, int width, int height, int sourceCap, int destinationCap, int textureWidth, int textureHeight) {
+    //$$     int middleWidth = textureWidth - sourceCap * 2;
+    //$$     DrawContextUtils.drawTexturedRegion(texture, x, y, destinationCap, height,
+    //$$             0f, 0f, sourceCap, textureHeight,
+    //$$             textureWidth, textureHeight);
+    //$$     DrawContextUtils.drawTexturedRegion(texture, x + destinationCap, y, width - destinationCap * 2, height,
+    //$$             sourceCap, 0f, middleWidth, textureHeight,
+    //$$             textureWidth, textureHeight);
+    //$$     DrawContextUtils.drawTexturedRegion(texture, x + width - destinationCap, y, destinationCap, height,
+    //$$             textureWidth - sourceCap, 0f, sourceCap, textureHeight,
+    //$$             textureWidth, textureHeight);
+    //$$ }
+    //#endif
 
     private static void drawQuad(VertexBuilder vb,
                                  int x1, int y1, int x2, int y2,
@@ -122,10 +253,17 @@ public class NineSliceUtils {
         GlStateManagerCompat.color(1.0f, 1.0f, 1.0f, 1.0f);
         GlStateManagerCompat.disableBlend();
         //#else
+        //$$ DrawContextUtils.flushIfPresent();
         //$$ float tint = hovered ? 0.7f : 1.0f;
+        //$$ GlStateManagerCompat.enableBlend();
+        //$$ GlStateManagerCompat.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         //$$ GlStateManagerCompat.color(tint, tint, tint, tint);
-        //$$ drawNineRegions(texture, x, y, w, h, cornerSize, texSize);
-        //$$ GlStateManagerCompat.color(1.0f, 1.0f, 1.0f, 1.0f);
+        //$$ try {
+        //$$     drawNineRegions(texture, x, y, w, h, cornerSize, texSize);
+        //$$ } finally {
+        //$$     GlStateManagerCompat.color(1.0f, 1.0f, 1.0f, 1.0f);
+        //$$     GlStateManagerCompat.disableBlend();
+        //$$ }
         //#endif
     }
 

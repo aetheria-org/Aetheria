@@ -307,14 +307,16 @@ enum class DyeCompat(
 
     companion object {
 
+        const val ANY = -1
+
         fun ItemStack.isDye(dye: DyeCompat): Boolean = isDye(dye.dyeColor)
 
-        fun ItemStack.isDye(metadata: Int = -1): Boolean {
-            if (metadata == -1) {
+        fun ItemStack.isDye(metadata: Int = ANY): Boolean {
+            if (metadata == ANY) {
                 //#if MC < 1.16
                 return this.item == Items.dye
                 //#else
-                //$$ return entries.firstOrNull { this.item == item } != null
+                //$$ return entries.any { this.item == it.stackType }
                 //#endif
             }
 

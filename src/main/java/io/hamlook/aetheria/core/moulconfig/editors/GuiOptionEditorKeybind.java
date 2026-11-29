@@ -4,18 +4,16 @@
 package io.hamlook.aetheria.core.moulconfig.editors;
 
 import io.hamlook.aetheria.Resources;
+import io.hamlook.aetheria.ThemeContext;
 import io.hamlook.aetheria.core.moulconfig.gui.config.ConfigProcessor;
 import io.hamlook.aetheria.utils.KeybindHelper;
 import io.hamlook.aetheria.utils.compat.GlStateManagerCompat;
 import io.hamlook.aetheria.utils.compat.KeyboardCompat;
 import io.hamlook.aetheria.utils.compat.MinecraftCompat;
-import io.hamlook.aetheria.utils.compat.TextureCompat;
 import io.hamlook.aetheria.utils.compat.MouseCompat;
-import io.hamlook.aetheria.utils.render.TextRenderUtils;
+import io.hamlook.aetheria.utils.compat.TextureCompat;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
-
-import static io.hamlook.aetheria.Resources.button_tex;
 
 public class GuiOptionEditorKeybind extends GuiOptionEditor {
 
@@ -37,16 +35,14 @@ public class GuiOptionEditorKeybind extends GuiOptionEditor {
     public void render(int x, int y, int width) {
         super.render(x, y, width);
 
-        int height = getHeight();
+        int buttonX = controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W);
+        int buttonY = controlY(y, getHeight(), ThemeContext.TEXTURED_BUTTON_H);
+
+        ThemeContext.texturedButton(MinecraftCompat.getFontRenderer(),
+                editingKeycode ? CAPTURING_LABEL : KeybindHelper.getKeyName(keyCode), buttonX, buttonY, 40);
 
         GlStateManagerCompat.color(1, 1, 1, 1);
-        TextureCompat.drawBoundTextured(button_tex, x + width / 6 - 24, y + height - 7 - 14, 48, 16, 0, 0, 1, 1);
-
-        String text = editingKeycode ? CAPTURING_LABEL : KeybindHelper.getKeyName(keyCode);
-        TextRenderUtils.drawStringCenteredScaledMaxWidth(text, MinecraftCompat.getFontRenderer(), x + width / 6, y + height - 7 - 6, false, 40, 0xFF303030);
-
-        GlStateManagerCompat.color(1, 1, 1, 1);
-        TextureCompat.drawBoundTextured(RESET, x + width / 6 - 24 + 48 + 3, y + height - 7 - 14 + 3, 10, 11, 0, 0, 1, 1);
+        TextureCompat.drawBoundTextured(RESET, buttonX + ThemeContext.TEXTURED_BUTTON_W + 3, buttonY + 3, 10, 11, 0, 0, 1, 1);
     }
 
     @Override
@@ -55,15 +51,17 @@ public class GuiOptionEditorKeybind extends GuiOptionEditor {
     }
 
     private boolean isOverButton(int x, int y, int width, int mouseX, int mouseY) {
-        int height = getHeight();
-        return mouseX > x + width / 6 - 24 && mouseX < x + width / 6 + 24
-                && mouseY > y + height - 7 - 14 && mouseY < y + height - 7 + 2;
+        int buttonX = controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W);
+        int buttonY = controlY(y, getHeight(), ThemeContext.TEXTURED_BUTTON_H);
+        return mouseX > buttonX && mouseX < buttonX + ThemeContext.TEXTURED_BUTTON_W
+                && mouseY > buttonY && mouseY < buttonY + ThemeContext.TEXTURED_BUTTON_H;
     }
 
     private boolean isOverReset(int x, int y, int width, int mouseX, int mouseY) {
-        int height = getHeight();
-        return mouseX > x + width / 6 - 24 + 48 + 3 && mouseX < x + width / 6 - 24 + 48 + 13
-                && mouseY > y + height - 7 - 14 + 3 && mouseY < y + height - 7 - 14 + 3 + 11;
+        int buttonX = controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W);
+        int buttonY = controlY(y, getHeight(), ThemeContext.TEXTURED_BUTTON_H);
+        return mouseX > buttonX + ThemeContext.TEXTURED_BUTTON_W + 3 && mouseX < buttonX + ThemeContext.TEXTURED_BUTTON_W + 13
+                && mouseY > buttonY + 3 && mouseY < buttonY + 14;
     }
 
     @Override

@@ -8,6 +8,7 @@ import io.hamlook.aetheria.events.ASMWorldLoadEvent;
 import io.hamlook.aetheria.events.ASMWorldUnloadEvent;
 import io.hamlook.aetheria.events.TickPhase;
 import io.hamlook.aetheria.features.farming.FarmingApi;
+import io.hamlook.aetheria.features.mining.forge.ForgeTracker;
 import io.hamlook.aetheria.features.scoreboard.BankParser;
 import io.hamlook.aetheria.init.RegisterEvents;
 import io.hamlook.aetheria.mixins.accessors.GuiPlayerTabOverlayAccessor;
@@ -38,6 +39,7 @@ public class TablistParser {
     private static final Ordering<NetworkPlayerInfo> PLAYER_ORDERING = Ordering.from(new PlayerComparator());
     private static final Pattern SB_LEVEL = Pattern.compile("SB Level: \\[(\\d+)\\] (\\d+)/(\\d+) XP");
     private static final Pattern PEST_PLOT_ENTRY = Pattern.compile("^(\\d+)(?:\\s*[xX]\\s*(\\d+))?$");
+    private static final Pattern FORGE_SLOT = Pattern.compile("^([1-7])\\)\\s+(.+)$");
     @Getter
     private static SkyblockData.Location currentLocation = SkyblockData.Location.NONE;
     @Getter
@@ -199,6 +201,7 @@ public class TablistParser {
         boolean visitorsSectionSeen = false;
         boolean inStatsSection = false;
         List<String> parsedVisitors = new ArrayList<>();
+        Map<Integer, String[]> forgeLines = new LinkedHashMap<>();
 
         String pendingEvent = null;
 
@@ -207,6 +210,11 @@ public class TablistParser {
             if (raw.isEmpty()) continue;
 
             String line = ColorUtils.stripColor(raw).trim();
+
+            Matcher forgeMatch = FORGE_SLOT.matcher(line);
+            if (forgeMatch.matches()) {
+                forgeLines.put(Integer.parseInt(forgeMatch.group(1)), forgeSlotParts(raw));
+            }
 
             if (raw.contains("§3§l Server Info§r") || line.equals("Server Info")) {
                 inServerSection = true;
@@ -429,6 +437,7 @@ public class TablistParser {
         }
 
         FarmingApi.setActiveVisitors(parsedVisitors, visitorsSectionSeen);
+        ForgeTracker.applyTabSlots(forgeLines);
 
         if (serverPrefix.isEmpty()) {
             SkyblockData.Environment env = scoreboardEnvironment;
@@ -450,6 +459,20 @@ public class TablistParser {
     private static String valueAfter(String raw) {
         int idx = raw.indexOf(": ");
         return idx < 0 ? "" : raw.substring(idx + 2).trim();
+    }
+
+    private static String[] forgeSlotParts(String raw) {
+        int close = raw.indexOf(')');
+        String tail = close < 0 ? "" : raw.substring(close + 1).trim();
+        int colored = tail.indexOf("§7: ");
+        if (colored >= 0) {
+            return new String[]{tail.substring(0, colored), tail.substring(colored + 4)};
+        }
+        int plain = tail.indexOf(": ");
+        if (plain >= 0) {
+            return new String[]{tail.substring(0, plain), tail.substring(plain + 2)};
+        }
+        return new String[]{tail, tail};
     }
 
     private static Map<Integer, Integer> parsePestPlots(String plotsText) {

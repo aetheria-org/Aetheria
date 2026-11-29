@@ -34,6 +34,10 @@ public class Scoreboard {
 
     public static final Map<Integer, Integer> LINE_ANCHORS = new HashMap<>();
 
+    static {
+        LINE_ANCHORS.put(32, 31);
+    }
+
     private static final Set<Integer> DEFAULT_OFF_LINES = new HashSet<>(Arrays.asList(20, 21, 22, 23));
 
     public static boolean isLineDefaultOn(int id) {
@@ -128,11 +132,13 @@ public class Scoreboard {
             "§aPlot §7- §b20",
             "§fCleanup: §a75%",
             "§cBal Respawn: §f4:12",                                                                                           // 29 BAL
-            "§6§l2x §a§lSkill EXP §7(§e59m 43s§7)"                                                                             // 30 BOOSTERS
+            "§6§l2x §a§lSkill EXP §7(§e59m 43s§7)",                                                                            // 30 BOOSTERS
+            "§dHoppity\n §7Next: §6Breakfast §7in §a00:09",                                                                    // 31 EGG
+            "§9§lForge\n §7- §fSlot 1§7: §a2h 14m"                                                                              // 32 FORGE
 
     })
     public List<Integer> scoreboardLines = new ArrayList<>(Arrays.asList(
-            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 24, 25, 26, 27, 28, 29, 30
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 24, 25, 26, 27, 28, 29, 30, 31, 32
     ));
 
     @Expose

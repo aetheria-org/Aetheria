@@ -4,16 +4,12 @@
 package io.hamlook.aetheria.core.moulconfig.editors;
 
 import io.hamlook.aetheria.Aetheria;
+import io.hamlook.aetheria.ThemeContext;
 import io.hamlook.aetheria.core.moulconfig.gui.config.ConfigProcessor;
-import io.hamlook.aetheria.utils.compat.GlStateManagerCompat;
 import io.hamlook.aetheria.utils.compat.MinecraftCompat;
-import io.hamlook.aetheria.utils.compat.TextureCompat;
 import io.hamlook.aetheria.utils.compat.MouseCompat;
-import io.hamlook.aetheria.utils.render.TextRenderUtils;
 
 import java.lang.reflect.Method;
-
-import static io.hamlook.aetheria.Resources.button_tex;
 
 public class GuiOptionEditorButton extends GuiOptionEditor {
 
@@ -34,14 +30,9 @@ public class GuiOptionEditorButton extends GuiOptionEditor {
     public void render(int x, int y, int width) {
         super.render(x, y, width);
 
-        int height = getHeight();
-
-        GlStateManagerCompat.color(1, 1, 1, 1);
-        TextureCompat.drawBoundTextured(button_tex, x + width / 6 - 24, y + height - 7 - 14, 48, 16, 0, 0, 1, 1);
-
-        if (buttonText != null) {
-            TextRenderUtils.drawStringCenteredScaledMaxWidth(buttonText, MinecraftCompat.getFontRenderer(), x + width / 6, y + height - 7 - 6, false, 44, 0xFF303030);
-        }
+        ThemeContext.texturedButton(MinecraftCompat.getFontRenderer(), buttonText,
+                controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W),
+                controlY(y, getHeight(), ThemeContext.TEXTURED_BUTTON_H), 44);
     }
 
     @Override
@@ -52,8 +43,10 @@ public class GuiOptionEditorButton extends GuiOptionEditor {
     @Override
     public boolean mouseInput(int x, int y, int width, int mouseX, int mouseY, int button, boolean pressed) {
         if (pressed) {
-            int height = getHeight();
-            if (mouseX > x + width / 6 - 24 && mouseX < x + width / 6 + 24 && mouseY > y + height - 7 - 14 && mouseY < y + height - 7 + 2) {
+            int buttonLeft = controlLeft(x, width, ThemeContext.TEXTURED_BUTTON_W);
+            int buttonY = controlY(y, getHeight(), ThemeContext.TEXTURED_BUTTON_H);
+            if (mouseX > buttonLeft && mouseX < buttonLeft + ThemeContext.TEXTURED_BUTTON_W
+                    && mouseY > buttonY && mouseY < buttonY + ThemeContext.TEXTURED_BUTTON_H) {
                 invokeRunnable(runnableId);
                 return true;
             }

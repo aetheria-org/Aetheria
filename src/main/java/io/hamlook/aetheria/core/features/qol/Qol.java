@@ -66,6 +66,15 @@ public class Qol {
     public boolean disableEnchantGlint = false;
 
     @Expose
+    @ConfigOption(name = "Hide Thunderlord Bolt", desc = "Hides the lightning bolt effect from the Thunderlord enchant")
+    @ConfigEditorBoolean
+    //#if MC < 1.21
+    public boolean hideThunderlordBolt = false;
+    //#else
+    //$$ public boolean hideThunderlordBolt = true;
+    //#endif
+
+    @Expose
     @ConfigOption(name = "Brewing helper", desc = "Highlights brewing stands when done brewing")
     @ConfigEditorBoolean
     public boolean colorBrewingStands = true;
@@ -89,6 +98,15 @@ public class Qol {
     @ConfigOption(name = "Anvil Combine Helper", desc = "Highlights matching items in your inventory when one anvil slot is filled")
     @ConfigEditorBoolean
     public boolean anvilCombineHelper = true;
+
+    @Expose
+    @ConfigOption(name = "Hide Potion Effects in Inventory", desc = "Hides the active potion effect list in inventories while on SkyBlock")
+    @ConfigEditorBoolean
+    //#if MC < 1.21
+    public boolean hidePotionEffects = false;
+    //#else
+    //$$ public boolean hidePotionEffects = true;
+    //#endif
 
     @Expose
     @Category(name = "Slot Binds", desc = "Bind inventory slots to hotbar slots for quick swapping")

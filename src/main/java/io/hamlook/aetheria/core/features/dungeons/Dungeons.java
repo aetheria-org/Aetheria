@@ -6,22 +6,12 @@ import io.hamlook.aetheria.core.moulconfig.gui.config.ConfigAnnotations.*;
 public class Dungeons {
 
     @Expose
-    @ConfigOption(name = "Blood Mob Highlight", desc = "Highlight blood room mobs. Box = bounding box, Outline = body glow, Off = disabled")
-    @ConfigEditorDropdown(values = {"Box", "Outline", "Off"})
-    public int bloodMobHighlight = 0;
-
-    @Expose
-    @ConfigOption(name = "Blood Mob Color", desc = "Color used for blood mob box and outline highlight")
-    @ConfigEditorColour
-    public String bloodMobColor = "200:255:50:50:255";
+    @Category(name = "Mob Highlights", desc = "Highlights for dungeon mobs")
+    public MobHighlightsConfig mobHighlights = new MobHighlightsConfig();
 
     @Expose
     @Category(name = "Crush Alert", desc = "Alert when Storm is near a pillar in F7/M7 phase 2")
     public CrushAlertConfig crushAlert = new CrushAlertConfig();
-
-    @Expose
-    @Category(name = "Boss Highlights", desc = "Highlight dungeon bosses and their minions")
-    public BossHighlightConfig bossHighlight = new BossHighlightConfig();
 
     @Expose
     @Category(name = "Splits Overlay", desc = "Run timers, end-of-run stats and overlay settings")

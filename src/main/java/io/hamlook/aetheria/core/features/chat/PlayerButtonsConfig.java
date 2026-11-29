@@ -10,7 +10,7 @@ public class PlayerButtonsConfig {
     public static final String DEFAULT_ACCENT_COLOR = "0:255:88:101:242";
 
     @Expose
-    @ConfigOption(name = "Enable", desc = "Click a player's name in chat to open a menu with Whisper, View Profile, Auction House, Party Invite, Add Friend, Ignore, Visit Island and Visit Garden shortcuts")
+    @ConfigOption(name = "Enable", desc = "Click a player's name in chat to open a menu with Whisper, View Profile, Auction House, Party Invite, Add Friend, Ignore, Visit Island, Visit Garden, Party Whitelist and Party Blacklist shortcuts")
     @ConfigEditorBoolean
     public boolean enabled = true;
 

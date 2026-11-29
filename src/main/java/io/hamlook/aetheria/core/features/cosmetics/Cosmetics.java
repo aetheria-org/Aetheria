@@ -8,6 +8,8 @@ public class Cosmetics {
     @Category(name = "Capes", desc = "Settings for the Capes")
     public CapesConfig capes = new CapesConfig();
 
+    public IconoGraphicConfig iconoGraphicConfig = new IconoGraphicConfig();
+
     @Expose
     @Category(name = "Item Animations", desc = "Settings for the held item in first person")
     public ItemAnimationsConfig itemAnimations = new ItemAnimationsConfig();

@@ -7,6 +7,7 @@ import io.hamlook.aetheria.repo.ATHRRepo;
 import io.hamlook.aetheria.repo.RepoHandler;
 import io.hamlook.aetheria.utils.RomanNumeralParser;
 import io.hamlook.aetheria.utils.ThreadUtils;
+import io.hamlook.aetheria.utils.item.ItemUtils;
 
 import java.lang.reflect.Type;
 import java.util.*;
@@ -266,7 +267,7 @@ public class ItemRegistry {
         return clean;
     }
 
-    private static String toTitleCase(String input) {
+    public static String toTitleCase(String input) {
         if (input == null || input.isEmpty()) return input;
         StringBuilder sb = new StringBuilder();
         boolean capitalize = true;
@@ -328,30 +329,11 @@ public class ItemRegistry {
         return skullTextureCache;
     }
 
-    private static String extractTextureHash(String base64Texture) {
-        if (base64Texture == null || base64Texture.isEmpty()) return null;
-        try {
-            String decoded = new String(Base64.getDecoder().decode(base64Texture));
-            int ti = decoded.indexOf("/texture/");
-            if (ti == -1) return null;
-            ti += "/texture/".length();
-            StringBuilder hash = new StringBuilder();
-            while (ti < decoded.length()) {
-                char c = decoded.charAt(ti++);
-                if (c == '"' || c == '\'' || c == '\\' || c == '?' || c == ' ') break;
-                hash.append(c);
-            }
-            return hash.length() > 0 ? hash.toString() : null;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
     private static void buildSkullTextureCache() {
         Map<String, String> map = new LinkedHashMap<>();
         for (SkyblockItem item : itemRegistry.values()) {
             if (item.itemid != null && item.itemid.contains("skull") && item.texture != null && !item.texture.isEmpty()) {
-                String hash = extractTextureHash(item.texture);
+                String hash = ItemUtils.textureHash(item.texture);
                 if (hash != null) {
                     String name = stripColor(item.displayName).trim();
                     map.put(name, hash);

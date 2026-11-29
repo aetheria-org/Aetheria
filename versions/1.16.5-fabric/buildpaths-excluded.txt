@@ -21,6 +21,7 @@ io.hamlook.aetheria.mixins.gui.MixinGuiChest.java
 io.hamlook.aetheria.mixins.gui.MixinGuiContainer.java
 io.hamlook.aetheria.mixins.gui.MixinGuiEditSign.java
 io.hamlook.aetheria.mixins.gui.MixinGuiIngame.java
+io.hamlook.aetheria.mixins.gui.MixinInventoryEffectRenderer.java
 io.hamlook.aetheria.mixins.gui.MixinGuiIngameMenu.java
 io.hamlook.aetheria.mixins.gui.MixinGuiScreen.java
 io.hamlook.aetheria.mixins.input.MixinMouseHelper.java
@@ -32,4 +33,6 @@ io.hamlook.aetheria.mixins.renderer.MixinRender.java
 io.hamlook.aetheria.mixins.renderer.MixinRenderItem.java
 io.hamlook.aetheria.mixins.renderer.MixinRendererLivingEntity.java
 io.hamlook.aetheria.mixins.renderer.MixinRenderPlayer.java
+io.hamlook.aetheria.mixins.renderer.MixinRenderLightningBolt.java
+io.hamlook.aetheria.mixins.renderer.MixinPaneBounds.java
 io.hamlook.aetheria.mixins.gui.MixinTooltipScale.java

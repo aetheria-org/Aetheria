@@ -26,6 +26,17 @@ public final class AsmRenderLayers {
                     .cull(RenderPhase.DISABLE_CULLING)
                     .build(false));
 
+    // WorldRenderer.renderFilledBox emits 30 vertices per box (6 faces with strip connectors),
+    // matching vanilla's debug filled box layer rather than a QUADS layer.
+    public static final RenderLayer ESP_FILLED = RenderLayer.of(
+            "asm_esp_filled", VertexFormats.POSITION_COLOR, VertexFormat.DrawMode.TRIANGLE_STRIP, 1536, false, true,
+            RenderLayer.MultiPhaseParameters.builder()
+                    .program(RenderPhase.COLOR_PROGRAM)
+                    .transparency(RenderPhase.TRANSLUCENT_TRANSPARENCY)
+                    .depthTest(RenderPhase.ALWAYS_DEPTH_TEST)
+                    .cull(RenderPhase.DISABLE_CULLING)
+                    .build(false));
+
     private AsmRenderLayers() {
     }
 }

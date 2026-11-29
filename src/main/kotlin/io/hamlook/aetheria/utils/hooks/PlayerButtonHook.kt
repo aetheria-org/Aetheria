@@ -13,6 +13,7 @@ import io.hamlook.aetheria.utils.compat.MinecraftCompat
 import io.hamlook.aetheria.utils.compat.MouseCompat
 import io.hamlook.aetheria.utils.compat.TextCompat
 import io.hamlook.aetheria.utils.data.SkyblockData
+import io.hamlook.aetheria.utils.party.PartyLists
 import io.hamlook.aetheria.utils.render.MarqueeUtils
 import io.hamlook.aetheria.utils.render.RenderUtils
 import net.minecraft.client.gui.FontRenderer
@@ -36,9 +37,11 @@ object PlayerButtonHook {
         ADD_FRIEND("Add Friend", "/f add {player}", null, false),
         IGNORE("Ignore", "/ignore add {player}", null, false),
         VISIT_ISLAND("Visit Island", "/visit {player}", null, true),
-        VISIT_GARDEN("Visit Garden", "/visitgarden {player}", null, true);
+        VISIT_GARDEN("Visit Garden", "/visitgarden {player}", null, true),
+        PARTY_WHITELIST("Party Whitelist", null, Special.PARTY_WHITELIST, false),
+        PARTY_BLACKLIST("Party Blacklist", null, Special.PARTY_BLACKLIST, false);
 
-        enum class Special { MESSAGE, VIEW_PROFILE }
+        enum class Special { MESSAGE, VIEW_PROFILE, PARTY_WHITELIST, PARTY_BLACKLIST }
     }
 
     private fun visibleActions(): List<MenuAction> =
@@ -268,6 +271,10 @@ object PlayerButtonHook {
             }
 
             MenuAction.Special.VIEW_PROFILE -> sendCommand(action, name)
+
+            MenuAction.Special.PARTY_WHITELIST -> ChatUtils.sendMessage(PartyLists.toggleWhitelist(name))
+
+            MenuAction.Special.PARTY_BLACKLIST -> ChatUtils.sendMessage(PartyLists.toggleBlacklist(name))
 
             null -> sendCommand(action, name)
         }

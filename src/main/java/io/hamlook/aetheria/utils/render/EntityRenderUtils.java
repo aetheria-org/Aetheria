@@ -33,6 +33,9 @@ import java.nio.FloatBuffer;
 public final class EntityRenderUtils {
 
     private static final double MAX_DIST_SQ = 64 * 64;
+    private static final double BOX_GROW_XZ = 0.08;
+    private static final double BOX_GROW_Y = 0.05;
+    private static final double BOX_RISE = 0.06;
 
     private EntityRenderUtils() {
     }
@@ -47,8 +50,12 @@ public final class EntityRenderUtils {
             if (EntityCompat.isDead(mob) || mob.getHealth() <= 0) continue;
             if (!FrustumUtils.isVisible(mob)) continue;
             if (EntityCompat.getDistanceSqTo(mob, player) > MAX_DIST_SQ) continue;
+            AxisAlignedBB box = mob.getEntityBoundingBox();
+            double w = box.maxX - box.minX, h = box.maxY - box.minY, d = box.maxZ - box.minZ;
             byColor.computeIfAbsent(entry.getValue(), key -> new ArrayList<>())
-                    .add(mob.getEntityBoundingBox().expand(0.1, 0.05, 0.1));
+                    .add(new AxisAlignedBB(
+                            box.minX - w * BOX_GROW_XZ, box.minY + h * (BOX_RISE - BOX_GROW_Y), box.minZ - d * BOX_GROW_XZ,
+                            box.maxX + w * BOX_GROW_XZ, box.maxY + h * (BOX_RISE + BOX_GROW_Y), box.maxZ + d * BOX_GROW_XZ));
         }
 
         for (Map.Entry<Color, List<AxisAlignedBB>> entry : byColor.entrySet()) {

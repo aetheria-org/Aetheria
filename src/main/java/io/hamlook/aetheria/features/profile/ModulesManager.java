@@ -1,5 +1,6 @@
 package io.hamlook.aetheria.features.profile;
 
+import io.hamlook.aetheria.features.profile.impl.collection.CollectionModule;
 import io.hamlook.aetheria.features.profile.impl.skills.SkillModule;
 
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ public class ModulesManager {
         if(initialised) return;
         // Register Here
         modules.add(new SkillModule());
+        modules.add(new CollectionModule());
         initialised = true;
     }
 

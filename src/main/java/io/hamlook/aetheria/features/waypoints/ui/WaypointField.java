@@ -158,8 +158,7 @@ public final class WaypointField {
             field.setFocused(false);
         }
         error = false;
-        boolean collapse = collapsedWidth > 0 && openProgress != null && openProgress.getValue() > 0.005f;
-        closing = collapse;
+        closing = collapsedWidth > 0 && openProgress != null && openProgress.getValue() > 0.005f;
         if (closing) {
             openProgress.setTarget(0);
             openProgress.resetTimer();
@@ -188,7 +187,7 @@ public final class WaypointField {
         GuiScreenUtils.setY(f, y);
         GuiScreenUtils.setW(f, drawW);
         GuiScreenUtils.setH(f, h);
-        ThemeContext.rect(x, y, drawW, h, ThemeContext.INSET);
+        ThemeContext.inset(x, y, drawW, h);
         int border;
         if (error) border = ThemeContext.DANGER;
         else if (closing) border = ThemeContext.mixArgb(ThemeContext.LINE, ThemeContext.ACCENT, e);

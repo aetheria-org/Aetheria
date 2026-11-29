@@ -3,14 +3,8 @@
 
 package io.hamlook.aetheria.core.moulconfig.gui;
 
-import io.hamlook.aetheria.Resources;
-import io.hamlook.aetheria.utils.LerpUtils;
-import io.hamlook.aetheria.utils.compat.GlStateManagerCompat;
-import io.hamlook.aetheria.utils.compat.TextureCompat;
-import io.hamlook.aetheria.utils.compat.MinecraftCompat;
+import io.hamlook.aetheria.ThemeContext;
 import io.hamlook.aetheria.utils.compat.MouseCompat;
-import io.hamlook.aetheria.utils.render.RenderUtils;
-import net.minecraft.util.ResourceLocation;
 
 import java.util.function.Consumer;
 
@@ -44,10 +38,6 @@ public class GuiElementBoolean extends GuiElement {
 
     @Override
     public void render() {
-        GlStateManagerCompat.color(1, 1, 1, 1);
-        TextureCompat.drawBoundTextured(Resources.BAR, x, y, xSize, ySize, 0, 0, 1, 1);
-
-        ResourceLocation buttonLoc = Resources.ON;
         long currentMillis = System.currentTimeMillis();
         long deltaMillis = currentMillis - lastMillis;
         lastMillis = currentMillis;
@@ -68,13 +58,7 @@ public class GuiElementBoolean extends GuiElement {
             animation = previewValue ? Math.max(12, animation) : Math.min(24, animation);
         }
 
-        int anim = (int) (LerpUtils.sigmoidZeroOne(this.animation / 36f) * 36);
-        if      (anim < 3)  buttonLoc = Resources.OFF;
-        else if (anim < 13) buttonLoc = Resources.ONE;
-        else if (anim < 23) buttonLoc = Resources.TWO;
-        else if (anim < 33) buttonLoc = Resources.THREE;
-
-        TextureCompat.drawBoundTextured(buttonLoc, x + anim, y, 12, 14, 0, 0, 1, 1);
+        ThemeContext.texturedToggle(x, y, animation / 36f);
     }
 
     @Override

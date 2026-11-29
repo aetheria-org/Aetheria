@@ -5,7 +5,10 @@ import com.google.gson.JsonObject;
 import io.hamlook.aetheria.Aetheria;
 import io.hamlook.aetheria.core.config.migrations.ChatSubcategories;
 import io.hamlook.aetheria.core.config.migrations.EnchantParserNested;
+import io.hamlook.aetheria.core.config.migrations.HoppityCategory;
 import io.hamlook.aetheria.core.config.migrations.ItemAnimationsCategory;
+import io.hamlook.aetheria.core.config.migrations.MobHighlightsCategory;
+import io.hamlook.aetheria.core.config.migrations.StorageMigration;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -19,7 +22,10 @@ public final class ConfigMigrations {
     private static final List<ConfigMigrationHandler> STEPS = Collections.unmodifiableList(Arrays.asList(
             new EnchantParserNested(),      // v1
             new ChatSubcategories(),        // v2
-            new ItemAnimationsCategory()    // v3
+            new ItemAnimationsCategory(),   // v3
+            new StorageMigration(),         // v4
+            new HoppityCategory(),          // v5
+            new MobHighlightsCategory()     // v6
     ));
 
     public static final int CURRENT = STEPS.size();

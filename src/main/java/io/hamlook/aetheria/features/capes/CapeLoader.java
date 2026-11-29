@@ -174,6 +174,8 @@ public class CapeLoader {
         MinecraftCompat.getMinecraft().addScheduledTask(() -> {
             ResourceLocation location = TextCompat.createResourceLocation("aetheria", "capes/" + cape.id.toLowerCase(Locale.ROOT));
             TextureCompat.uploadTexture(location, image);
+            cape.textureW = image.getWidth();
+            cape.textureH = image.getHeight();
             cape.resourceLocation = location;
         });
     }

@@ -22,7 +22,7 @@ public final class GuiScreenHook {
         if (shouldCancelStorageTooltip()) {
             return true;
         }
-        return stack != null && visitorTooltip(stack, x, y);
+        return stack == null || visitorTooltip(stack,x,y);
     }
 
     public static boolean shouldCancelStorageTooltip() {

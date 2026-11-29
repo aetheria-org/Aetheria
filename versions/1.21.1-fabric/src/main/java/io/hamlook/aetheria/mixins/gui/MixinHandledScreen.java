@@ -7,6 +7,7 @@ import io.hamlook.aetheria.utils.compat.DrawContextUtils;
 import io.hamlook.aetheria.utils.hooks.GuiChestHook;
 import io.hamlook.aetheria.utils.hooks.GuiContainerHook;
 import io.hamlook.aetheria.utils.hooks.GuiScreenHook;
+import io.hamlook.aetheria.utils.hooks.OffhandHook;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
@@ -49,6 +50,7 @@ public abstract class MixinHandledScreen {
             at = @At(value = "INVOKE",
                     target = "Lnet/minecraft/screen/slot/Slot;canBeHighlighted()Z"))
     private boolean athr$blankPaneHoverHighlight(Slot slot) {
+        if (OffhandHook.shouldHideSlot(slot)) return false;
         if (GuiContainerHook.suppressBlankPaneHover(slot)) return false;
         return slot.canBeHighlighted();
     }
@@ -69,6 +71,10 @@ public abstract class MixinHandledScreen {
     @Inject(method = "drawMouseoverTooltip(Lnet/minecraft/client/gui/DrawContext;II)V",
             at = @At("HEAD"), cancellable = true)
     private void athr$tooltip(DrawContext context, int mouseX, int mouseY, CallbackInfo ci) {
+        if (OffhandHook.shouldHideSlot(this.focusedSlot)) {
+            ci.cancel();
+            return;
+        }
         if (GuiContainerHook.suppressBlankPaneHover(this.focusedSlot)) {
             ci.cancel();
             return;
@@ -104,6 +110,10 @@ public abstract class MixinHandledScreen {
     @Inject(method = "drawSlot(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/screen/slot/Slot;)V",
             at = @At("HEAD"), cancellable = true)
     private void athr$cancelSlotRender(DrawContext context, Slot slot, CallbackInfo ci) {
+        if (OffhandHook.shouldHideSlot(slot)) {
+            ci.cancel();
+            return;
+        }
         if (slot != null && GuiContainerHook.cancelBlankPaneRender(slot)) {
             ci.cancel();
             return;
@@ -141,6 +151,10 @@ public abstract class MixinHandledScreen {
     @Inject(method = "onMouseClick(Lnet/minecraft/screen/slot/Slot;IILnet/minecraft/screen/slot/SlotActionType;)V",
             at = @At("HEAD"), cancellable = true)
     private void athr$protectItemClick(Slot slot, int slotId, int button, SlotActionType actionType, CallbackInfo ci) {
+        if (OffhandHook.shouldHideSlot(slot)) {
+            ci.cancel();
+            return;
+        }
         if (GuiContainerHook.suppressBlankPaneHover(slot)) {
             ci.cancel();
             return;

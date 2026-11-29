@@ -372,18 +372,29 @@ public static void drawBillboardText(String text, float x, float y, int color, b
 }
 
     public static void drawTextInWorld(String text, double x, double y, double z) {
+        drawBillboardLabel(text, x, y, z, 0xFFFFFF, 0.04f);
+    }
+
+    public static void drawTag(String text, double x, double y, double z, int color) {
+        double[] v = viewerPos();
+        double dx = x - v[0], dy = y - v[1], dz = z - v[2];
+        float distance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        float scale = Math.max(2f, distance / 5f) / 60f;
+        drawBillboardLabel(text, x, y, z, color, scale);
+    }
+
+    private static void drawBillboardLabel(String text, double x, double y, double z, int color, float scale) {
         if (MinecraftCompat.getFontRenderer() == null) return;
         int w = DrawContextUtils.getStringWidth(MinecraftCompat.getFontRenderer(), net.minecraft.util.StringUtils.stripControlCodes(text));
-        float scale = 0.04f;
         //#if MC < 1.21
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         beginBillboard(x, y, z, scale);
-        MinecraftCompat.getFontRenderer().drawStringWithShadow(text, -w / 2f, 0f, 0xFFFFFF);
+        MinecraftCompat.getFontRenderer().drawStringWithShadow(text, -w / 2f, 0f, color);
         endBillboard();
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         //#else
         //$$ beginBillboard(x, y, z, scale);
-        //$$ drawBillboardText(text, -w / 2f, 0f, 0xFFFFFF, true);
+        //$$ drawBillboardText(text, -w / 2f, 0f, color, true);
         //$$ endBillboard();
         //#endif
     }
@@ -668,7 +679,7 @@ public static void drawBillboardText(String text, float x, float y, int color, b
     //$$     worldMatrices.push();
     //$$     try {
     //$$         worldMatrices.translate((float) -v[0], (float) -v[1], (float) -v[2]);
-    //$$         VertexConsumer vc = worldConsumers.getBuffer(xray ? AsmRenderLayers.ESP_QUADS : RenderLayer.getDebugFilledBox());
+    //$$         VertexConsumer vc = worldConsumers.getBuffer(xray ? AsmRenderLayers.ESP_FILLED : RenderLayer.getDebugFilledBox());
     //$$         for (Box box : blocks) {
     //$$             WorldRenderer.renderFilledBox(worldMatrices, vc,
     //$$                     box.minX - eps, box.minY - eps, box.minZ - eps,
@@ -677,7 +688,7 @@ public static void drawBillboardText(String text, float x, float y, int color, b
     //$$     } finally {
     //$$         worldMatrices.pop();
     //$$     }
-    //$$     if (xray) drawXrayLayer(AsmRenderLayers.ESP_QUADS);
+    //$$     if (xray) drawXrayLayer(AsmRenderLayers.ESP_FILLED);
     //$$     return true;
     //$$ }
     //#endif
@@ -712,18 +723,25 @@ public static void drawBillboardText(String text, float x, float y, int color, b
         //#else
         //$$ if (worldMatrices == null || worldConsumers == null) return;
         //#endif
+        //#if MC < 1.21
+        boolean lightingWasOn = GL11.glIsEnabled(GL11.GL_LIGHTING);
+        boolean blendWasOn = GL11.glIsEnabled(GL11.GL_BLEND);
+        boolean cullWasOn = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean depthMaskWasOn = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        int depthFuncWas = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+        //#endif
         double[] v = viewerPos();
 
         pushMatrix();
-        translate(-v[0], -v[1], -v[2]);
+        try {
+            translate(-v[0], -v[1], -v[2]);
 
-        //#if MC < 1.21
-        boolean lightingWasOn = GL11.glIsEnabled(GL11.GL_LIGHTING);
-        MinecraftCompat.getMinecraft().getTextureManager().bindTexture(Resources.BEACON_BEAM);
-        GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        //#endif
+            //#if MC < 1.21
+            MinecraftCompat.getMinecraft().getTextureManager().bindTexture(Resources.BEACON_BEAM);
+            GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            //#endif
 
-        GlStateManagerCompat.disableLighting();
+            GlStateManagerCompat.disableLighting();
         GlStateManagerCompat.disableCull();
         GlStateManagerCompat.enableTexture2D();
         GlStateManagerCompat.enableBlend();
@@ -841,21 +859,27 @@ public static void drawBillboardText(String text, float x, float y, int color, b
         //#endif
         }
 
-        //#if MC < 1.21
-        vb.draw();
-        //#else
-        //$$ drawLayer(beamLayer);
-        //#endif
-
-        GlStateManagerCompat.depthMask(true);
-        GlStateManagerCompat.disableBlend();
-        GlStateManagerCompat.enableCull();
-        GlStateManagerCompat.depthFunc(GL11.GL_LESS);
-        //#if MC < 1.21
-        if (lightingWasOn) GlStateManagerCompat.enableLighting();
-        //#endif
-        popMatrix();
-        GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+            //#if MC < 1.21
+            vb.draw();
+            //#else
+            //$$ drawLayer(beamLayer);
+            //#endif
+        } finally {
+            //#if MC < 1.21
+            GlStateManagerCompat.depthMask(depthMaskWasOn);
+            if (blendWasOn) GlStateManagerCompat.enableBlend(); else GlStateManagerCompat.disableBlend();
+            if (cullWasOn) GlStateManagerCompat.enableCull(); else GlStateManagerCompat.disableCull();
+            GlStateManagerCompat.depthFunc(depthFuncWas);
+            if (lightingWasOn) GlStateManagerCompat.enableLighting();
+            //#else
+            //$$ GlStateManagerCompat.depthMask(true);
+            //$$ GlStateManagerCompat.disableBlend();
+            //$$ GlStateManagerCompat.enableCull();
+            //$$ GlStateManagerCompat.depthFunc(GL11.GL_LESS);
+            //#endif
+            popMatrix();
+            GlStateManagerCompat.color(1f, 1f, 1f, 1f);
+        }
     }
 
     //#if MC >= 1.21

@@ -43,13 +43,18 @@ public class CapeManager {
         ThreadUtils.run(() -> {
             if (!pushCapeToAPI(playerName, cape.id)) {
                 Aetheria.logger.info("[CapeManager] Failed to push cape for " + playerName);
-                activeCapes.put(playerName, "none");
             }
         });
     }
 
     public static void removeCape(String playerName) {
         activeCapes.put(playerName, "none");
+        lastFetched = System.currentTimeMillis();
+        EntityPlayer self = MinecraftCompat.getLocalPlayer();
+        if (self != null && playerName != null
+                && playerName.equalsIgnoreCase(self.getGameProfile().getName())) {
+            CLIENT_SIDE_CAPE_ID = "";
+        }
         ThreadUtils.run(() -> deleteCapeFromAPI(playerName));
     }
 
@@ -129,6 +134,19 @@ public class CapeManager {
         } catch (Exception e) {
             Aetheria.logger.log(Level.SEVERE, "[CapeManager] Failed to delete cape", e);
         }
+    }
+
+    public static String getCapeIdForPlayer(String pl) {
+        String id = activeCapes.get(pl);
+        if (id == null || id.equals("pending")) return null;
+        if (id.equals("none")) {
+            EntityPlayer self = MinecraftCompat.getLocalPlayer();
+            if (self != null && pl.equals(self.getGameProfile().getName()) && !CLIENT_SIDE_CAPE_ID.isEmpty()) {
+                return CLIENT_SIDE_CAPE_ID;
+            }
+            return null;
+        }
+        return id;
     }
 
     public static Cape getCapeForPlayer(String pl) {

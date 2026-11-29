@@ -10,7 +10,9 @@ import io.hamlook.aetheria.features.chat.emoji.EmojiLinks;
 import io.hamlook.aetheria.features.chat.emoji.EmojiManager;
 import io.hamlook.aetheria.features.chat.emoji.SpritePos;
 import io.hamlook.aetheria.utils.KeybindHelper;
+import io.hamlook.aetheria.utils.LerpUtils;
 import io.hamlook.aetheria.utils.compat.*;
+import lombok.Getter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiTextField;
@@ -24,6 +26,7 @@ import org.lwjgl.opengl.GL14;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import io.hamlook.aetheria.utils.compat.GuiScreenUtils;
 
 public final class RenderUtils {
@@ -829,5 +832,131 @@ public final class RenderUtils {
         int px = flipX ? cx + (r - 1 - u) : cx + u;
         int py = flipY ? cy + (r - 1 - v) : cy + v;
         DrawContextUtils.fill(px, py, px + 1, py + 1, color);
+    }
+
+    // TODO: migrate other lerped/animated text fields (WaypointField, Config search) to CollapsingField
+    public static final class CollapsingField {
+
+        private static final int ICON = 12;
+        private static final int MIN_EXPANDED_W = 96;
+
+        private final GuiTextField field;
+        private final String placeholder;
+        private final LerpUtils.LerpingFloat progress = new LerpUtils.LerpingFloat(0f, 150);
+        private final int collapsedW;
+        private int x, y, w, h;
+        private int scrollX;
+        private int drawnW;
+        @Getter
+        private boolean active;
+        private Consumer<String> onChange;
+
+        public CollapsingField(String placeholder, int collapsedW) {
+            this.field = GuiScreenUtils.createTextField(MinecraftCompat.getFontRenderer(), 0, 0, 0, 0);
+            GuiScreenUtils.setTextFieldBackground(field, false);
+            GuiScreenUtils.setTextFieldCanLoseFocus(field, true);
+            GuiScreenUtils.setTextFieldMaxLength(field, 64);
+            this.placeholder = placeholder;
+            this.collapsedW = Math.max(ICON + 4, collapsedW);
+        }
+
+        public CollapsingField bounds(int x, int y, int w, int h) {
+            this.x = x;
+            this.y = y;
+            this.w = Math.max(collapsedW, w);
+            this.h = h;
+            return this;
+        }
+
+        public CollapsingField onChange(Consumer<String> handler) {
+            this.onChange = handler;
+            return this;
+        }
+
+        public String value() {
+            String text = field.getText();
+            return text == null ? "" : text;
+        }
+
+        public void activate() {
+            field.setFocused(true);
+            GuiScreenUtils.cursorTextFieldToEnd(field);
+            scrollX = 0;
+            active = true;
+        }
+
+        public void deactivate() {
+            field.setFocused(false);
+            active = false;
+        }
+
+        public void render(int border, int mutedColor) {
+            boolean expanded = active || !value().isEmpty();
+            float target = expanded ? 1f : 0f;
+            if (progress.getTarget() != target) {
+                progress.resetTimer();
+                progress.setTarget(target);
+            }
+            progress.tick();
+
+            float amount = progress.getValue();
+            float eased = 1f - (float) Math.pow(1f - amount, 3);
+            FontRenderer font = MinecraftCompat.getFontRenderer();
+            int textW = font.getStringWidth(value()) + 14;
+            int openW = Math.min(w, Math.max(MIN_EXPANDED_W, textW));
+            drawnW = Math.round(collapsedW + (openW - collapsedW) * eased);
+
+            GuiScreenUtils.setX(field, x);
+            GuiScreenUtils.setY(field, y);
+            GuiScreenUtils.setW(field, drawnW);
+            GuiScreenUtils.setH(field, h);
+            DrawContextUtils.fill(x, y, x + drawnW, y + h, 0x66000000);
+            DrawContextUtils.fill(x, y, x + drawnW, y + 1, border);
+            DrawContextUtils.fill(x, y + h - 1, x + drawnW, y + h, border);
+            DrawContextUtils.fill(x, y, x + 1, y + h, border);
+            DrawContextUtils.fill(x + drawnW - 1, y, x + drawnW, y + h, border);
+            TextureCompat.drawBoundTextured(Resources.SEARCH_ICON, x + 2, y + (h - ICON) / 2f, ICON, ICON, 0f, 0f, 1f, 1f);
+
+            int textX = x + ICON + 4;
+            int inputW = drawnW - ICON - 8;
+            if (inputW <= 0) return;
+            scrollX = TextFieldUtils.computeScrollX(font, value(), GuiScreenUtils.getTextFieldCursor(field), inputW, scrollX);
+            DrawContextUtils.enableScissor(textX, y, inputW, h);
+            try {
+                TextFieldUtils.renderInput(font, field, textX, y, inputW, h, scrollX);
+                if (value().isEmpty()) {
+                    DrawContextUtils.drawText(font, placeholder, textX + 4, y + (h - 8) / 2, mutedColor, false);
+                }
+            } finally {
+                DrawContextUtils.disableScissor();
+            }
+        }
+
+        public boolean mouseClicked(int mouseX, int mouseY, int button) {
+            if (button != 0) return false;
+            boolean inside = mouseX >= x && mouseX < x + drawnW && mouseY >= y && mouseY < y + h;
+            if (active && !inside) {
+                deactivate();
+                return false;
+            }
+            if (!inside) return false;
+            if (!active) activate();
+            GuiScreenUtils.focusTextFieldOnClick(field, mouseX, mouseY);
+            field.mouseClicked(mouseX, mouseY, button);
+            return true;
+        }
+
+        public boolean consumeBeforeVanilla(int keyCode) {
+            if (!active || (!KeybindHelper.isEscapeKey(keyCode) && !KeybindHelper.isEnterKey(keyCode))) return false;
+            deactivate();
+            return true;
+        }
+
+        public boolean keyTyped(char typedChar, int keyCode) {
+            if (!active) return false;
+            boolean used = GuiScreenUtils.typeTextField(field, typedChar, keyCode);
+            if (used && onChange != null) onChange.accept(value());
+            return true;
+        }
     }
 }

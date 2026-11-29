@@ -1,25 +1,28 @@
 package io.hamlook.aetheria.features.profile;
 
-import io.hamlook.aetheria.utils.ContainerUtils;
-import lombok.NonNull;
+import io.hamlook.aetheria.Aetheria;
 import net.minecraft.client.gui.inventory.GuiContainer;
 
 
 public abstract class ProfileModule {
 
     public String moduleName,moduleID;
-    public String initialGUITitle;
 
-    public ProfileModule(String moduleName, String moduleID,@NonNull String initialGUITitle) {
+    public ProfileModule(String moduleName, String moduleID) {
         this.moduleName = moduleName;
         this.moduleID = moduleID;
-        this.initialGUITitle = initialGUITitle;
     }
 
 
     public abstract void parse(GuiContainer container) throws Exception;
 
-    public boolean isInitialGUI(GuiContainer container){
-        return initialGUITitle.equals(ContainerUtils.getContainerName(container));
+    public abstract boolean shouldParseGUI(GuiContainer container);
+
+    public void logSaved(){
+        Aetheria.logger.info("["+this.getClass().getSimpleName() + "] Did not save anything");
+    }
+
+    public <T> T getNullSafe(T input,T defaultValue){
+        return input != null ? input : defaultValue;
     }
 }

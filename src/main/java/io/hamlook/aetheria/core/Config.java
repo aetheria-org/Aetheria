@@ -11,9 +11,11 @@ import io.hamlook.aetheria.core.features.diana.Diana;
 import io.hamlook.aetheria.core.features.dungeons.Dungeons;
 import io.hamlook.aetheria.core.features.farming.Farming;
 import io.hamlook.aetheria.core.features.fishing.Fishing;
+import io.hamlook.aetheria.core.features.hoppity.HoppityConfig;
 import io.hamlook.aetheria.core.features.mining.Mining;
 import io.hamlook.aetheria.core.features.misc.Misc;
 import io.hamlook.aetheria.core.features.network.NetworkConfig;
+import io.hamlook.aetheria.core.features.party.PartyConfig;
 import io.hamlook.aetheria.core.features.overlays.Overlays;
 import io.hamlook.aetheria.core.features.qol.Qol;
 import io.hamlook.aetheria.core.features.scoreboard.Scoreboard;
@@ -48,6 +50,10 @@ public class Config {
     @Expose
     @Category(name = "Misc", desc = "Misc features")
     public final Misc misc = new Misc();
+
+    @Expose
+    @Category(name = "Hoppity", desc = "Hoppity egg alerts, waypoints and highlights")
+    public final HoppityConfig hoppity = new HoppityConfig();
 
     @Expose
     @Category(name = "Storage", desc = "Storage Overlay features")
@@ -94,6 +100,10 @@ public class Config {
     public final Waypoints waypoints = new Waypoints();
 
     @Expose
+    @Category(name = "Party", desc = "Party chat commands")
+    public final PartyConfig party = new PartyConfig();
+
+    @Expose
     @Category(name = "Debug", desc = "Debug tools")
     public final Debug debug = new Debug();
 
@@ -123,6 +133,8 @@ public class Config {
             case "resetPowderTracker": ATHRConfig.resetPowderTracker(); break;
             case "openGoldEditor": ATHRConfig.openGoldEditor(); break;
             case "resetGoldTracker": ATHRConfig.resetGoldTracker(); break;
+            case "openForgeEditor": ATHRConfig.openForgeEditor(); break;
+            case "resetForge": ATHRConfig.resetForge(); break;
             case "openFarmingTrackerEditor": ATHRConfig.openFarmingTrackerEditor(); break;
             case "resetFarmingTracker": ATHRConfig.resetFarmingTracker(); break;
             case "openOrganicMatterTrackerEditor": ATHRConfig.openOrganicMatterTrackerEditor(); break;

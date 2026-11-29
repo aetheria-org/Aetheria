@@ -10,6 +10,7 @@ io.hamlook.aetheria.features.dungeons.puzzles.WaterSolver.java
 # way the legacy target class does not exist on 1.21. Prefer this over a
 # whole-file //#if MC < 1.21 gate: same effect, no empty-file indirection.
 io.hamlook.aetheria.mixins.gui.MixinGuiIngame.java
+io.hamlook.aetheria.mixins.gui.MixinInventoryEffectRenderer.java
 io.hamlook.aetheria.mixins.bugfixes.MixinBowDrawFix.java
 io.hamlook.aetheria.mixins.bugfixes.MixinMiningProgressFix.java
 io.hamlook.aetheria.mixins.bugfixes.MixinReequipAnimationFix.java
@@ -22,6 +23,8 @@ io.hamlook.aetheria.mixins.renderer.MixinRender.java
 io.hamlook.aetheria.mixins.renderer.MixinLayerArmorBase.java
 io.hamlook.aetheria.mixins.renderer.MixinRenderPlayer.java
 io.hamlook.aetheria.mixins.renderer.MixinRendererLivingEntity.java
+io.hamlook.aetheria.mixins.renderer.MixinRenderLightningBolt.java
+io.hamlook.aetheria.mixins.renderer.MixinPaneBounds.java
 io.hamlook.aetheria.mixins.accessors.FontRendererAccessor.java
 io.hamlook.aetheria.mixins.accessors.GuiEditSignAccessor.java
 io.hamlook.aetheria.mixins.core.MixinAbstractClientPlayer.java
@@ -32,3 +35,14 @@ io.hamlook.aetheria.mixins.core.MixinFontRendererChroma.java
 io.hamlook.aetheria.mixins.core.MixinFontRendererEmoji.java
 
 io.hamlook.aetheria.utils.hooks.BowDrawHook.java
+
+io.hamlook.aetheria.features.cosmetics.iconographics.IconFontRenderer.java
+io.hamlook.aetheria.features.cosmetics.iconographics.IconoGraphic.java
+io.hamlook.aetheria.features.cosmetics.iconographics.IconographicContext.java
+io.hamlook.aetheria.features.cosmetics.iconographics.modules.GemstoneModule.java
+io.hamlook.aetheria.features.cosmetics.iconographics.modules.IconographicModule.java
+io.hamlook.aetheria.features.cosmetics.iconographics.modules.ItemStackModule.java
+io.hamlook.aetheria.features.cosmetics.iconographics.modules.StatsModule.java
+io.hamlook.aetheria.features.cosmetics.iconographics.vars.ItemStat.java
+io.hamlook.aetheria.features.cosmetics.iconographics.vars.PrimaryStats.java
+io.hamlook.aetheria.features.cosmetics.iconographics.vars.Rarity.java

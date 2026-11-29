@@ -2,11 +2,15 @@ package io.hamlook.aetheria.features.scoreboard;
 
 import io.hamlook.aetheria.core.ATHRConfig;
 import io.hamlook.aetheria.core.moulconfig.editors.ChromaColour;
+import io.hamlook.aetheria.features.hoppity.HoppityAlerts;
+import io.hamlook.aetheria.features.hoppity.HoppityApi;
 import io.hamlook.aetheria.features.mining.MiningApi;
 import io.hamlook.aetheria.features.mining.fetchur.FetchurData;
+import io.hamlook.aetheria.features.mining.forge.ForgeTracker;
 import io.hamlook.aetheria.init.RegisterEvents;
 import io.hamlook.aetheria.utils.ColorUtils;
 import io.hamlook.aetheria.utils.KeybindHelper;
+import io.hamlook.aetheria.utils.Utils;
 import io.hamlook.aetheria.utils.Position;
 import io.hamlook.aetheria.utils.chat.ChatUtils;
 import io.hamlook.aetheria.utils.compat.GlStateManagerCompat;
@@ -71,6 +75,8 @@ public class CustomScoreboard extends Overlay {
     private static final int LINE_CLEANUP      = 28;
     private static final int LINE_BAL          = 29;
     private static final int LINE_BOOSTERS     = 30;
+    private static final int LINE_EGG          = 31;
+    private static final int LINE_FORGE        = 32;
 
     private static final String LOC_SYMBOL_NORMAL = "⏣";
     private static final String LOC_SYMBOL_RIFT   = "ф";
@@ -130,6 +136,26 @@ public class CustomScoreboard extends Overlay {
         if (v >= 1_000_000) return String.format("%.1fM", v / 1_000_000.0);
         if (v >= 1_000)     return String.format("%.1fK", v / 1_000.0);
         return Long.toString(v);
+    }
+
+    private static void addEggLines(List<String> lines, List<Integer> rawIndex) {
+        if (ATHRConfig.feature == null || !ATHRConfig.feature.hoppity.alert.scoreboardLine) return;
+        if (!HoppityApi.isEventActive()) return;
+
+        String flash = HoppityAlerts.flashText();
+        lines.add("§dHoppity");
+        rawIndex.add(-1);
+        if (flash != null) {
+            lines.add(" " + flash);
+            rawIndex.add(-1);
+            return;
+        }
+
+        HoppityApi.NextEgg next = HoppityApi.nextEgg();
+        if (next.meal == null) return;
+        lines.add(" §7Next: " + next.meal.color() + next.meal.shortName()
+                + " §7in §a" + Utils.formatClock(next.millis));
+        rawIndex.add(-1);
     }
 
     private String toTitleCase(String s) {
@@ -451,6 +477,15 @@ public class CustomScoreboard extends Overlay {
                             lines.add(booster);
                             rawIndex.add(-1);
                         }
+                    }
+                    break;
+                case LINE_EGG:
+                    addEggLines(lines, rawIndex);
+                    break;
+                case LINE_FORGE:
+                    for (String forgeLine : ForgeTracker.scoreboardLines()) {
+                        lines.add(forgeLine);
+                        rawIndex.add(-1);
                     }
                     break;
                 case LINE_SLAYER:

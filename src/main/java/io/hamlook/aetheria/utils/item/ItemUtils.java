@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +28,24 @@ public class ItemUtils {
     private ItemUtils() {
     }
 
-
+    public static @Nullable String textureHash(@Nullable String base64Texture) {
+        if (base64Texture == null || base64Texture.isEmpty()) return null;
+        try {
+            String decoded = new String(Base64.getDecoder().decode(base64Texture), StandardCharsets.UTF_8);
+            int start = decoded.indexOf("/texture/");
+            if (start < 0) return null;
+            start += "/texture/".length();
+            StringBuilder hash = new StringBuilder();
+            while (start < decoded.length()) {
+                char c = decoded.charAt(start++);
+                if (c == '"' || c == '\'' || c == '\\' || c == '?' || c == ' ') break;
+                hash.append(c);
+            }
+            return hash.length() > 0 ? hash.toString() : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
 
     public static @Nullable NBTTagCompound getExtraAttributes(@Nullable ItemStack item) {
         if (ItemCompatKt.isEmptyCompat(item)) return null;

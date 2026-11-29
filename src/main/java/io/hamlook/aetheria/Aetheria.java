@@ -10,6 +10,7 @@ import io.hamlook.aetheria.core.StorageManager;
 //#endif
 import io.hamlook.aetheria.core.ATHRConfig;
 import io.hamlook.aetheria.core.LogBridge;
+import io.hamlook.aetheria.core.hotswap.HotswapSupport;
 import io.hamlook.aetheria.data.ApiHandler;
 import io.hamlook.aetheria.events.ASMServerJoinEvent;
 import io.hamlook.aetheria.features.capes.CapeManager;
@@ -48,7 +49,7 @@ public class Aetheria {
 
     public static final String MODID = "aetheria";
     public static final String NAME = "Aetheria";
-    public static final String VERSION = "2.0.0";
+    public static final String VERSION = BuildVersion.VERSION;
 
     public static ATHRConfig config;
     public static Logger logger;
@@ -67,6 +68,7 @@ public class Aetheria {
         CapeManager.initialise(false);
         TesterWhitelist.init(VERSION);
         PlaceholderManager.initialise();
+        HotswapSupport.load();
         webSocketClient = new WebSocketClient();
         if (ATHRConfig.feature == null || !ATHRConfig.feature.network.smartSocketLifecycle) {
             webSocketClient.connect();

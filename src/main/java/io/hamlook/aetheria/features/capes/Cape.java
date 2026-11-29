@@ -8,6 +8,8 @@ public class Cape {
     public final String texture;
 
     public ResourceLocation resourceLocation;
+    public int textureW;
+    public int textureH;
 
     public Cape(String id, String name, String texture) {
         this.id = id;

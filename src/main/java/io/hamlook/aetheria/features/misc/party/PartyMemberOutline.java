@@ -11,6 +11,7 @@ import io.hamlook.aetheria.utils.compat.WorldCompat;
 import io.hamlook.aetheria.utils.data.SkyblockData;
 import io.hamlook.aetheria.utils.render.EntityOutlineQueue;
 import io.hamlook.aetheria.utils.render.WorldRenderUtils;
+import io.hamlook.aetheria.utils.party.PartyUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -52,7 +53,7 @@ public class PartyMemberOutline {
             if (!(entity instanceof EntityPlayer)) continue;
             if (entity == MinecraftCompat.getLocalPlayer() || entity.isInvisible()) continue;
             if (EntityCompat.isDead(entity)) continue;
-            if (!PartyMemberTracker.isPartyMember(TextCompat.getUnformattedText(entity.getName()))) continue;
+            if (!PartyUtils.isPartyMember(TextCompat.getUnformattedText(entity.getName()))) continue;
             members.add((EntityPlayer) entity);
         }
         return members;

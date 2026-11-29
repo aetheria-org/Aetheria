@@ -21,30 +21,20 @@ public class GuiOptionEditorStyle extends GuiOptionEditorDropdown {
 
     @Override
     public boolean mouseInputOverlay(int x, int y, int width, int mouseX, int mouseY, int button, boolean pressed) {
-        int height = getHeight();
-
-        int left = x + width / 6 - 40;
-        int top = y + height - 7 - 14;
-
-        if (pressed && button == 0) {
-            if (!(mouseX >= left && mouseX <= left + 80 && mouseY >= top && mouseY <= top + 14) && open) {
-                this.open = false;
-                if (mouseX >= left && mouseX <= left + 80) {
-                    int dropdownY = 13;
-                    for (int ordinal = 0; ordinal < values.length; ordinal++) {
-                        if (mouseY >= top + 3 + dropdownY && mouseY <= top + 3 + dropdownY + 12) {
-                            selected = ordinal;
-                            option.set(selected);
-                            Textures.setTexture(selected);
-                            return true;
-                        }
-                        dropdownY += 12;
-                    }
-                }
-                return true;
-            }
+        if (!pressed || button != 0 || !overlayActive() || isOverHeader(x, y, width, mouseX, mouseY)) {
+            return false;
         }
 
-        return false;
+        boolean wasOpen = open;
+        closeOverlay();
+        if (!wasOpen) return true;
+
+        int ordinal = overlayOrdinalAt(x, y, width, mouseX, mouseY, overlayShownHeight());
+        if (ordinal < 0) return true;
+
+        selected = ordinal;
+        option.set(selected);
+        Textures.setTexture(selected);
+        return true;
     }
 }
