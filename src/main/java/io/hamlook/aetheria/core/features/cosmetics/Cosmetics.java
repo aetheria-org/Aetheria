@@ -8,8 +8,6 @@ public class Cosmetics {
     @Category(name = "Capes", desc = "Settings for the Capes")
     public CapesConfig capes = new CapesConfig();
 
-    @Expose
-    @Category(name = "IconoGraphic", desc = "Settings for the custom tooltip system - iconographic")
     public IconoGraphicConfig iconoGraphicConfig = new IconoGraphicConfig();
 
     @Expose

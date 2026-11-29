@@ -8,7 +8,7 @@ public class IconoGraphicConfig {
     @Expose
     @ConfigAnnotations.ConfigOption(name = "Enable", desc = "Enable/Disable whether your tooltip is replaced with an IconoGraphic tooltip")
     @ConfigAnnotations.ConfigEditorBoolean
-    public boolean iconographicEnabled = true;
+    public boolean iconographicEnabled = false;
 
 
     @Expose

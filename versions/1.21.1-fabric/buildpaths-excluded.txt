@@ -35,3 +35,14 @@ io.hamlook.aetheria.mixins.core.MixinFontRendererChroma.java
 io.hamlook.aetheria.mixins.core.MixinFontRendererEmoji.java
 
 io.hamlook.aetheria.utils.hooks.BowDrawHook.java
+
+io.hamlook.aetheria.features.cosmetics.iconographics.IconFontRenderer.java
+io.hamlook.aetheria.features.cosmetics.iconographics.IconoGraphic.java
+io.hamlook.aetheria.features.cosmetics.iconographics.IconographicContext.java
+io.hamlook.aetheria.features.cosmetics.iconographics.modules.GemstoneModule.java
+io.hamlook.aetheria.features.cosmetics.iconographics.modules.IconographicModule.java
+io.hamlook.aetheria.features.cosmetics.iconographics.modules.ItemStackModule.java
+io.hamlook.aetheria.features.cosmetics.iconographics.modules.StatsModule.java
+io.hamlook.aetheria.features.cosmetics.iconographics.vars.ItemStat.java
+io.hamlook.aetheria.features.cosmetics.iconographics.vars.PrimaryStats.java
+io.hamlook.aetheria.features.cosmetics.iconographics.vars.Rarity.java

@@ -1,6 +1,5 @@
 package io.hamlook.aetheria.utils.hooks;
 
-import io.hamlook.aetheria.features.cosmetics.iconographics.IconoGraphic;
 import io.hamlook.aetheria.features.farming.visitors.VisitorTooltips;
 import io.hamlook.aetheria.features.storage.StorageManager;
 import io.hamlook.aetheria.utils.compat.MinecraftCompat;
@@ -23,7 +22,7 @@ public final class GuiScreenHook {
         if (shouldCancelStorageTooltip()) {
             return true;
         }
-        return stack == null || visitorTooltip(stack,x,y) || IconoGraphic.apply(stack,x,y);
+        return stack == null || visitorTooltip(stack,x,y);
     }
 
     public static boolean shouldCancelStorageTooltip() {
