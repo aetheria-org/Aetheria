@@ -24,6 +24,8 @@ Available for Minecraft 1.8.9 (Forge) and 1.21.1 (Fabric).
 - **Rare Drop Tracker** — Search the full item database with `/rdt add <name>` (min. 3 letters) and get a chat/title/sound alert the instant you pick up a tracked item. Manage your list with `/rdt list`, `/rdt remove`, and `/rdt clear`.
 - **Tooltip Scale** — Scale all tooltips (0.25–2, default 1). Hold the scale key (default Left Ctrl) and scroll to temporarily zoom a tooltip.
 - **Tooltip Scroll** — Scroll tall tooltips that don't fit on screen with the mouse wheel. Smooth scroll animation; speed and duration configurable.
+- **Hide Potion Effects in Inventory** — Hides the active potion effect list in inventories on SkyBlock.
+- **Hide Thunderlord Bolt** — Hides the Thunderlord lightning bolt render.
 
 
 
@@ -38,11 +40,11 @@ Available for Minecraft 1.8.9 (Forge) and 1.21.1 (Fabric).
 - **Item Stack Tips** — Shows enchant levels on books and floor numbers on Catacombs passes.
 - **Party Finder Floor Labels** — Shows F1–F7, M1–M7, or ENT on listings in the Party Finder.
 - **Skill XP Display** — Hold Shift on a skill item to see XP remaining to max.
+- **Disable Offhand in SkyBlock** (1.21.1) — Hides the offhand slot in inventories and the held offhand item.
 - **Show Own Nametag** — Shows your own nametag in third person.
 - **Disable Entity Fire** — Hides the fire overlay on burning entities.
 - **SkyBlock XP in Chat** — Sends SkyBlock XP gains from the action bar into chat. *(Needs server support)*
 - **DVD Screensaver** — Adds a bouncing DVD logo screensaver.
-- **Hoppity Rabbit Highlight** — Highlights NEW rabbits in Hoppity.
 - **ASMProtect** — Item protection system. Use `/asmprotect` while holding an item to protect it.
 - **Sign Calculator** — Advanced calculator with expression support in signs.
 - **Timer** — `/asmtimer 1h30m` Countdown timer HUD with pause, resume, and cancel.
@@ -54,7 +56,7 @@ Available for Minecraft 1.8.9 (Forge) and 1.21.1 (Fabric).
 - **Item Prices** — Community-driven price database. Dynamically fetches and displays item prices from the community API (auction & bazaar). Configurable detail level (Latest / 24h / 1 Week / 1 Month), optionally show prices only while holding a key, and optionally submit parsed data to the shared price database. Powers profit estimates across the mod.
 - **Kill Combo Tracker** — `/killcombo` — Tracks your current and highest kill combo with magic find, coins per kill, and combat wisdom lines.
 - **Incompatible Mods Warning** — Notifies when incompatible mods are installed and what they break (SkyblockAddons breaks the enchant parser and enchant chroma; Patcher may break enchant chroma). `/athrignoreincompat ignore|reset|list [modId]` hides or manages warnings.
-- **Bug Fixes** — Vanilla bug workarounds: **Bow Draw Fix** (keeps the bow draw going through inventory updates; 1.8.9 only) and **Swap Animation Fix** (no swap replay when the held item's data changes, e.g. mending/fuel).
+- **Bug Fixes** — Vanilla bug workarounds: **Bow Draw Fix** (keeps the bow draw going through inventory updates; 1.8.9 only) and **Swap Animation Fix** (no swap replay when the held item's data changes, e.g. mending/fuel). **Sword Blocking Fix** (1.21.1) makes the first right-click with a sword use the ability.
 
 
 ## Dungeons
@@ -74,6 +76,8 @@ Available for Minecraft 1.8.9 (Forge) and 1.21.1 (Fabric).
 - **Secret Highlights** — Highlights uncollected secrets: levers, essence skulls, bats and dropped secret items.
 - **Secret Chime** — Chime when you collect a secret (sound, volume, pitch configurable).
 - **Dungeon Alerts** — Blood Room / Room / Secrets cleared alerts. Customize banner text, chat message and sound per alert.
+- **Starred Mobs & Minibosses** — Highlights starred dungeon mobs and starred minibosses (Shadow Assassin, Lost Adventurer, King Midas, Angry Archeologist, Frozen Adventurer) with configurable colors.
+- **Fel Skull Highlights** — Highlights inactive Fel skulls with a box or solid cube.
 
 
 ## Mining
@@ -93,6 +97,8 @@ Available for Minecraft 1.8.9 (Forge) and 1.21.1 (Fabric).
   - Special drops: Oil Barrel, Ascension Rope, Wishing Compass, Jungle Heart, Prehistoric Egg, Pickonimbus 2000, Sludge Juice, Yoggie, Robot Parts, Treasurite
 - **Mining Progress Fix** — Keep block-breaking progress when the held drill's data updates (fuel, durability).
 - **Bal Alert** — Crystal Hollows Bal respawn tracker: chat, on-screen banner and scoreboard warning before Bal respawns.
+- **Forge Tracker** — Tracks all seven Dwarven Forge slots from the tab list / Forge menu with live countdowns, optional on-screen overlay, scoreboard line, and chat/sound alerts when a slot finishes.
+- **Full Block Glass Panes** — Gives stained glass panes a full-block hitbox for Crystal Hollows gemstones.
 
 
 ## Fishing
@@ -147,6 +153,13 @@ Available for Minecraft 1.8.9 (Forge) and 1.21.1 (Fabric).
 - **Pest Cooldown Alert** — `/asmpest` — Warns when pest cooldown drops below a configurable threshold (5-300s). Sound, chat, and on-screen banner with flash/fade animation. Off by default.
 
 
+## Hoppity
+
+- **Hoppity Rabbit Highlight** — Highlights NEW rabbits in Hoppity menus.
+- **Hoppity Waypoints** — Shows where Hoppity eggs are with beams, highlights and floating text.
+- **Hoppity Alerts** — Alerts you before the next egg spawns.
+
+
 ## Scoreboard
 
 - **Custom Scoreboard** — Replaces the vanilla sidebar with a custom one.
@@ -168,7 +181,7 @@ Available for Minecraft 1.8.9 (Forge) and 1.21.1 (Fabric).
 - **Animated Chat** — New messages slide into view.
 - **Chat Ping** - Play a sound and highlight the message when your name is mentioned in chat.
 - **Emojis** — Renders `:emoji_name:` tokens as emoji textures in chat, with a suggestion popup while typing and selectable Discord/Google/iOS themes.
-- **Chat Tabs** — ALL, PARTY, PLAYER, MSG, GUILD, COOP tabs above the chat box. Click to filter by message type. Per-tab toggles, unread badges and hover preview.
+- **Chat Tabs** — ALL, PARTY, PLAYER, MSG, GUILD, COOP tabs above the chat box. Click to filter by message type. Per-tab toggles, unread badges and hover preview. Auto Channel Prefix sends messages in the active tab's channel (`/pc`, `/cc`, `/gc`, `/r`).
 - **Extended Chat History** — Keep up to 16384 chat lines instead of vanilla's 100.
 - **Player Buttons** — Click a player's name in chat to open a menu: Whisper, View Profile, Auction House, Party Invite, Add Friend, Ignore, Visit Island, Visit Garden. Toggleable per message type (public, party, guild, whisper, donate, coop).
 
@@ -184,6 +197,7 @@ Available for Minecraft 1.8.9 (Forge) and 1.21.1 (Fabric).
 - **Storage Overlay** — Renders a Custom Storage Overlay which allows for managing inventories with ease.
 - **Jump To Active** — Automatically center the active storage container in overlay.
 - **Multiple themes** — Storage overlay has themes "Default", "Dark", "Wooden", "Ender", "Parchment" to select from.
+- **Storage Menu Number Tips** — Shows Ender Chest page numbers and backpack numbers on items in the vanilla Storage menu, with color/chroma options and an option to hide locked pages.
 
 
 ## Waypoints
@@ -261,6 +275,11 @@ Available for Minecraft 1.8.9 (Forge) and 1.21.1 (Fabric).
 + `!pb` to view personal bests of dungeon floors and phases.
   - Usages: `!pb f1`–`m7`, `br`, `p1`, `p2`, `p3`, `p4`, `p5`
 + `!athr` to view a user's mod version.
++ `!warp` / `!w` — warp the party.
++ `!pt` / `!ptme` / `!transfer` — transfer party leadership.
++ `!kick` / `!k` — kick a player from the party.
++ `!f1`–`!f7` / `!m1`–`!m7` — join a dungeon floor.
++ `!invite <player>` — invite a player to the party.
 
 
 > **Mod Installer:** Run the JAR directly (`java -jar Aetheria-*.jar`) to launch the standalone installer, which can download and update mods from GitHub releases.
